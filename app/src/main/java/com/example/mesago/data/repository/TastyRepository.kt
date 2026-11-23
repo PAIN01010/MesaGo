@@ -7,5 +7,7 @@ interface TastyRepository {
 
     fun getTastys(): Flow<List<Tasty>>
 
+    fun getTastyById(tastyId: Int): Flow<Tasty?>
+
     suspend fun refreshTastys(): Result<Unit>
 }

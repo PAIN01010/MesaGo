@@ -2,9 +2,11 @@ package com.example.mesago.data.source
 
 import com.example.mesago.data.model.Tasty
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,6 +47,12 @@ class FakeTastyDataSource @Inject constructor() {
 
     val tastys: StateFlow<List<Tasty>> =
         _tastys.asStateFlow()
+
+    fun getTastyById(tastyId: Int): Flow<Tasty?> {
+        return _tastys.map { lista ->
+            lista.find { it.id == tastyId }
+        }
+    }
 
     suspend fun refreshTastys(): Result<Unit> {
 

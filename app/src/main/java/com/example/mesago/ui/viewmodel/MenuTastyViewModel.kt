@@ -2,15 +2,19 @@ package com.example.mesago.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.mesago.data.model.Tasty
 import com.example.mesago.data.repository.DishRepository
 import com.example.mesago.data.repository.TastyRepository
+import com.example.mesago.ui.state.MenuTastyEvent
 import com.example.mesago.ui.state.MenuTastyUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,50 +31,21 @@ class MenuTastyViewModel @Inject constructor(
     val uiState: StateFlow<MenuTastyUiState> =
         _uiState.asStateFlow()
 
-    private var dishesJob: Job? = null
-    private var tastyJob: Job? = null
+    private val _eventos =
+        MutableSharedFlow<MenuTastyEvent>()
+
+    val eventos: SharedFlow<MenuTastyEvent> =
+        _eventos.asSharedFlow()
+
+    private var menuJob: Job? = null
 
     fun cargarMenu(
         tastyId: Int
     ) {
 
-        cargarTasty(tastyId)
-        cargarPlatos(tastyId)
-    }
+        menuJob?.cancel()
 
-    private fun cargarTasty(
-        tastyId: Int
-    ) {
-
-        tastyJob?.cancel()
-
-        tastyJob = viewModelScope.launch {
-
-            tastyRepository
-                .getTastys()
-                .collect { tastys ->
-
-                    val tastyEncontrado =
-                        tastys.find {
-                            it.id == tastyId
-                        }
-
-                    _uiState.update {
-                        it.copy(
-                            tasty = tastyEncontrado
-                        )
-                    }
-                }
-        }
-    }
-
-    private fun cargarPlatos(
-        tastyId: Int
-    ) {
-
-        dishesJob?.cancel()
-
-        dishesJob = viewModelScope.launch {
+        menuJob = viewModelScope.launch {
 
             _uiState.update {
                 it.copy(
@@ -79,18 +54,35 @@ class MenuTastyViewModel @Inject constructor(
                 )
             }
 
-            dishRepository
-                .getDishesByTasty(tastyId)
-                .collect { lista ->
+            combine(
+                tastyRepository.getTastyById(tastyId),
+                dishRepository.getDishesByTasty(tastyId)
+            ) { tasty, platos ->
+                tasty to platos
+            }.collect { (tasty, platos) ->
 
-                    _uiState.update {
-                        it.copy(
-                            dishes = lista,
-                            cargando = false,
-                            error = null
-                        )
-                    }
+                _uiState.update {
+                    it.copy(
+                        tasty = tasty,
+                        dishes = platos,
+                        cargando = false,
+                        error =
+                            if (tasty == null) {
+                                "No se encontró el punto Tasty"
+                            } else {
+                                null
+                            }
+                    )
                 }
+            }
+        }
+    }
+
+    fun onPlatoSeleccionado(
+        platoId: Int
+    ) {
+        viewModelScope.launch {
+            _eventos.emit(MenuTastyEvent.IrAlDetalle(platoId))
         }
     }
 

@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -44,61 +45,26 @@ class DetallePlatoViewModel @Inject constructor(
                 )
             }
 
-            var platoEncontrado = false
-            var tastyEncontrado = false
+            combine(
+                dishRepository.getDishesByTasty(tastyId),
+                tastyRepository.getTastyById(tastyId)
+            ) { platos, tasty ->
+                platos.find { it.id == platoId } to tasty
+            }.collect { (dish, tasty) ->
 
-            launch {
-
-                dishRepository
-                    .getDishesByTasty(tastyId)
-                    .collect { platos ->
-
-                        val dish =
-                            platos.find {
-                                it.id == platoId
+                _uiState.update {
+                    it.copy(
+                        dish = dish,
+                        tasty = tasty,
+                        cargando = false,
+                        error =
+                            if (dish == null) {
+                                "No se pudo encontrar la información solicitada"
+                            } else {
+                                null
                             }
-
-                        platoEncontrado =
-                            dish != null
-
-                        _uiState.update {
-                            it.copy(
-                                dish = dish
-                            )
-                        }
-
-                        actualizarEstadoCarga(
-                            platoEncontrado = platoEncontrado,
-                            tastyEncontrado = tastyEncontrado
-                        )
-                    }
-            }
-
-            launch {
-
-                tastyRepository
-                    .getTastys()
-                    .collect { tastys ->
-
-                        val tasty =
-                            tastys.find {
-                                it.id == tastyId
-                            }
-
-                        tastyEncontrado =
-                            tasty != null
-
-                        _uiState.update {
-                            it.copy(
-                                tasty = tasty
-                            )
-                        }
-
-                        actualizarEstadoCarga(
-                            platoEncontrado = platoEncontrado,
-                            tastyEncontrado = tastyEncontrado
-                        )
-                    }
+                    )
+                }
             }
         }
     }
@@ -109,38 +75,6 @@ class DetallePlatoViewModel @Inject constructor(
             it.copy(
                 favorito = !it.favorito
             )
-        }
-    }
-
-    private fun actualizarEstadoCarga(
-        platoEncontrado: Boolean,
-        tastyEncontrado: Boolean
-    ) {
-
-        if (
-            platoEncontrado &&
-            tastyEncontrado
-        ) {
-
-            _uiState.update {
-                it.copy(
-                    cargando = false,
-                    error = null
-                )
-            }
-
-        } else if (
-            !platoEncontrado &&
-            !tastyEncontrado
-        ) {
-
-            _uiState.update {
-                it.copy(
-                    cargando = false,
-                    error =
-                        "No se pudo encontrar la información solicitada"
-                )
-            }
         }
     }
 }

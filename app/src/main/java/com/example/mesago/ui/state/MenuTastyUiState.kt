@@ -13,3 +13,8 @@ data class MenuTastyUiState(
     val cargando: Boolean = false,
     val error: String? = null
 )
+
+// Eventos de una sola ejecución (se emiten por SharedFlow).
+sealed interface MenuTastyEvent {
+    data class IrAlDetalle(val platoId: Int) : MenuTastyEvent
+}

@@ -52,9 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.mesago.data.model.Tasty
+import com.example.mesago.ui.state.HomeEvent
 import com.example.mesago.ui.viewmodel.HomeViewModel
 
 
@@ -68,22 +71,14 @@ fun HomeScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val tastys by viewModel.tastys.collectAsStateWithLifecycle()
+    val onTastyActual by rememberUpdatedState(onTasty)
 
-    val visibles = tastys.withIndex().filter { item ->
-
-        item.value.nombre.contains(
-            uiState.busqueda,
-            ignoreCase = true
-        ) ||
-                item.value.ubicacion.contains(
-                    uiState.busqueda,
-                    ignoreCase = true
-                )
-    }
-
-    val activos = tastys.count {
-        it.abierto
+    LaunchedEffect(viewModel) {
+        viewModel.eventos.collect { evento ->
+            when (evento) {
+                is HomeEvent.IrAlMenu -> onTastyActual(evento.tastyId)
+            }
+        }
     }
 
     Scaffold(
@@ -352,7 +347,7 @@ fun HomeScreen(
                         )
 
                         Text(
-                            text = "● $activos activos",
+                            text = "● ${uiState.tastysActivos} activos",
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             fontSize = 12.sp,
                             modifier = Modifier
@@ -381,7 +376,7 @@ fun HomeScreen(
             }
 
             if (
-                visibles.isEmpty() &&
+                uiState.tastys.isEmpty() &&
                 !uiState.cargando &&
                 uiState.error == null
             ) {
@@ -447,12 +442,15 @@ fun HomeScreen(
 
             } else {
 
-                items(visibles) { item ->
+                items(
+                    items = uiState.tastys,
+                    key = { it.id }
+                ) { tasty ->
 
                     TastyCard(
-                        tasty = item.value,
+                        tasty = tasty,
                         onVerMenu = {
-                            onTasty(item.index)
+                            viewModel.onTastySeleccionado(tasty.id)
                         }
                     )
                 }

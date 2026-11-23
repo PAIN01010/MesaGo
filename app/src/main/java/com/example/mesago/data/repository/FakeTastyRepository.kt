@@ -17,6 +17,10 @@ class FakeTastyRepository @Inject constructor(
         return fakeTastyDataSource.tastys
     }
 
+    override fun getTastyById(tastyId: Int): Flow<Tasty?> {
+        return fakeTastyDataSource.getTastyById(tastyId)
+    }
+
     override suspend fun refreshTastys(): Result<Unit> {
 
         return withContext(Dispatchers.IO) {
