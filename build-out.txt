@@ -1,0 +1,9 @@
+﻿Calculating task graph as no cached configuration is available for tasks: :app:compileDebugKotlin
+c:\Users\Usuario\Desktop\MesaGo\gradlew.bat : Failed to execute 
+org.gradle.cache.internal.AsyncCacheAccessDecoratedCache$$Lambda/0x0000000020484a20@c5f078b.
+En C:\Users\Usuario\AppData\Local\Temp\ps-script-55757d99-9f61-47a3-b752-9318dcc034e6.ps1: 10 Carácter: 1
++ c:\Users\Usuario\Desktop\MesaGo\gradlew.bat -p c:\Users\Usuario\Deskt ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Failed to execu...484a20@c5f078b.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
