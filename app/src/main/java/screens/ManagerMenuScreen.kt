@@ -30,25 +30,22 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Store
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -57,37 +54,26 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.mesago.R
-import com.example.mesago.model.Dish
-import com.example.mesago.model.SampleData
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import com.example.mesago.data.model.Dish
+import com.example.mesago.ui.viewmodel.ManagerMenuViewModel
 
-private val FondoPantalla = Color(0xFFF7F5F3)
-private val VerdeOk = Color(0xFF2E7D32)
-private val RosaBanner = Color(0xFFFCE4EC)
 
 @Composable
 fun ManagerMenuScreen(
@@ -95,182 +81,663 @@ fun ManagerMenuScreen(
     onEditDish: (String) -> Unit = {},
     onSettings: () -> Unit = {},
     onStatisticsTab: () -> Unit = {},
-    onProfileTab: () -> Unit = {}
+    onProfileTab: () -> Unit = {},
+    viewModel: ManagerMenuViewModel = hiltViewModel()
 ) {
-    val dishes = SampleData.managerDishes
-    var navIndex by rememberSaveable { mutableIntStateOf(0) }
 
-    val total = dishes.size
-    val agotados = dishes.count { it.soldOut }
-    val disponibles = total - agotados
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val total = uiState.dishes.size
+
+    val agotados =
+        uiState.dishes.count {
+            !it.disponible
+        }
+
+    val disponibles =
+        uiState.dishes.count {
+            it.disponible
+        }
 
     Scaffold(
-        containerColor = FondoPantalla,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+
         topBar = {
+
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Default.Menu, contentDescription = "Menú", tint = MesaGoBlack)
-                    }
-                },
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.mesago_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Menú", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MesaGoBlack)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = MesaGoBlack)
-                    }
-                    Box(
-                        Modifier
-                            .padding(end = 12.dp)
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MesaGoRed.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
+
+                    IconButton(
+                        onClick = onSettings
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = "Perfil", tint = MesaGoRed)
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Menu,
+                            contentDescription =
+                                "Abrir configuración",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = FondoPantalla)
+
+                title = {
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
+
+                        Image(
+                            painter =
+                                painterResource(
+                                    R.drawable.mesago_logo
+                                ),
+                            contentDescription =
+                                "Logo MesaGo",
+                            modifier =
+                                Modifier.size(28.dp)
+                        )
+
+                        Spacer(
+                            modifier =
+                                Modifier.width(8.dp)
+                        )
+
+                        Text(
+                            text = "Menú",
+                            fontWeight =
+                                FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                },
+
+                actions = {
+
+                    IconButton(
+                        onClick = {
+                            viewModel.refrescarMenu()
+                        }
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Refresh,
+                            contentDescription =
+                                "Actualizar menú",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { }
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Notifications,
+                            contentDescription =
+                                "Notificaciones",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onProfileTab
+                    ) {
+
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = 0.12f
+                                    )
+                                ),
+                            contentAlignment =
+                                Alignment.Center
+                        ) {
+
+                            Icon(
+                                imageVector =
+                                    Icons.Default.Person,
+                                contentDescription =
+                                    "Perfil",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                },
+
+                colors =
+                    TopAppBarDefaults
+                        .topAppBarColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                        )
             )
         },
+
         bottomBar = {
-            NavigationBar(containerColor = MesaGoWhite) {
+
+            NavigationBar(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+            ) {
+
                 NavigationBarItem(
-                    selected = navIndex == 0,
-                    onClick = { navIndex = 0 },
-                    icon = { Icon(Icons.Default.Restaurant, contentDescription = "Menú") },
-                    label = { Text("Menú", fontSize = 11.sp) },
-                    colors = managerNavColors()
-                )
-                NavigationBarItem(
-                    selected = navIndex == 1,
-                    onClick = {
-                        navIndex = 1
-                        onStatisticsTab()
+                    selected = true,
+                    onClick = { },
+                    icon = {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Restaurant,
+                            contentDescription =
+                                "Menú"
+                        )
                     },
-                    icon = { Icon(Icons.Default.BarChart, contentDescription = "Estadísticas") },
-                    label = { Text("Estadísticas", fontSize = 11.sp) },
-                    colors = managerNavColors()
-                )
-                NavigationBarItem(
-                    selected = navIndex == 2,
-                    onClick = {
-                        navIndex = 2
-                        onProfileTab()
+                    label = {
+
+                        Text(
+                            text = "Menú",
+                            fontSize = 11.sp
+                        )
                     },
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Perfil") },
-                    label = { Text("Perfil", fontSize = 11.sp) },
-                    colors = managerNavColors()
+                    colors =
+                        managerNavColors()
+                )
+
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onStatisticsTab,
+                    icon = {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.BarChart,
+                            contentDescription =
+                                "Estadísticas"
+                        )
+                    },
+                    label = {
+
+                        Text(
+                            text = "Estadísticas",
+                            fontSize = 11.sp
+                        )
+                    },
+                    colors =
+                        managerNavColors()
+                )
+
+                NavigationBarItem(
+                    selected = false,
+                    onClick = onProfileTab,
+                    icon = {
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Person,
+                            contentDescription =
+                                "Perfil"
+                        )
+                    },
+                    label = {
+
+                        Text(
+                            text = "Perfil",
+                            fontSize = 11.sp
+                        )
+                    },
+                    colors =
+                        managerNavColors()
                 )
             }
         }
     ) { padding ->
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentAlignment = Alignment.TopCenter
+            contentAlignment =
+                Alignment.TopCenter
         ) {
-            LazyColumn(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Store, contentDescription = null, tint = MesaGoGray, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
+
+            when {
+
+                uiState.cargando -> {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(40.dp),
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Spacer(
+                            modifier =
+                                Modifier.height(10.dp)
+                        )
+
                         Text(
-                            "TASTY CENTRAL · PLANTA BAJA",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MesaGoGray,
-                            letterSpacing = 0.5.sp
+                            text =
+                                "Cargando menú del Tasty...",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
                         )
                     }
                 }
 
-                item {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                uiState.error != null -> {
+
+                    Card(
+                        modifier = Modifier
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        shape =
+                            RoundedCornerShape(18.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.surface
+                            )
                     ) {
-                        Text(
-                            "Menú del día",
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MesaGoBlack,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = onAddDish,
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = MesaGoRed),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+
+                        Column(
+                            modifier =
+                                Modifier.padding(20.dp),
+                            horizontalAlignment =
+                                Alignment.CenterHorizontally
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Agregar plato", fontSize = 13.sp)
+
+                            Text(
+                                text =
+                                    "No se pudo cargar el menú",
+                                fontWeight =
+                                    FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 17.sp
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(6.dp)
+                            )
+
+                            Text(
+                                text =
+                                    uiState.error
+                                        ?: "Inténtalo nuevamente.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp,
+                                textAlign =
+                                    TextAlign.Center
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(14.dp)
+                            )
+
+                            Button(
+                                onClick = {
+                                    viewModel.refrescarMenu()
+                                },
+                                colors =
+                                    ButtonDefaults
+                                        .buttonColors(
+                                            containerColor =
+                                                MaterialTheme.colorScheme.primary
+                                        )
+                            ) {
+
+                                Text(
+                                    text = "Reintentar",
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
                         }
                     }
                 }
 
-                item {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        StatChip("Total platos", total.toString(), MesaGoBlack)
-                        StatChip("Disponibles", disponibles.toString(), MesaGoRed)
-                        StatChip("Agotados", agotados.toString(), MesaGoRed)
-                    }
-                }
+                else -> {
 
-                item {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(RosaBanner)
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("⚡", fontSize = 14.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "Los cambios en disponibilidad se reflejan de inmediato en la app estudiantil ULEAM.",
-                            fontSize = 12.sp,
-                            color = MesaGoBlack,
-                            lineHeight = 16.sp
-                        )
-                    }
-                }
+                    LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = 720.dp)
+                            .fillMaxSize(),
 
-                items(dishes, key = { it.id }) { dish ->
-                    ManagerDishCard(
-                        dish = dish,
-                        onEdit = { onEditDish(dish.id) },
-                        onToggleSoldOut = {
-                            val i = dishes.indexOfFirst { it.id == dish.id }
-                            if (i >= 0) dishes[i] = dish.copy(soldOut = !dish.soldOut)
-                        },
-                        onToggleVisibility = {
-                            val i = dishes.indexOfFirst { it.id == dish.id }
-                            if (i >= 0) dishes[i] = dish.copy(visibleInCatalog = !dish.visibleInCatalog)
-                        },
-                        onDelete = { dishes.remove(dish) }
-                    )
+                        contentPadding =
+                            PaddingValues(
+                                start = 16.dp,
+                                top = 8.dp,
+                                end = 16.dp,
+                                bottom = 24.dp
+                            ),
+
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                12.dp
+                            )
+                    ) {
+
+                        item {
+
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Icon(
+                                    imageVector =
+                                        Icons.Default.Store,
+                                    contentDescription =
+                                        null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier =
+                                        Modifier.size(
+                                            16.dp
+                                        )
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            6.dp
+                                        )
+                                )
+
+                                Text(
+                                    text =
+                                        uiState.tasty
+                                            ?.let {
+                                                "${it.nombre.uppercase()} · ${it.ubicacion.uppercase()}"
+                                            }
+                                            ?: "TASTY ASIGNADO",
+                                    fontSize = 11.sp,
+                                    fontWeight =
+                                        FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    letterSpacing =
+                                        0.5.sp
+                                )
+                            }
+                        }
+
+                        item {
+
+                            Row(
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Text(
+                                    text = "Menú del día",
+                                    fontSize = 24.sp,
+                                    fontWeight =
+                                        FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier =
+                                        Modifier.weight(1f)
+                                )
+
+                                Button(
+                                    onClick = onAddDish,
+                                    shape =
+                                        RoundedCornerShape(
+                                            24.dp
+                                        ),
+                                    colors =
+                                        ButtonDefaults
+                                            .buttonColors(
+                                                containerColor =
+                                                    MaterialTheme.colorScheme.primary
+                                            ),
+                                    contentPadding =
+                                        PaddingValues(
+                                            horizontal =
+                                                14.dp,
+                                            vertical =
+                                                8.dp
+                                        )
+                                ) {
+
+                                    Icon(
+                                        imageVector =
+                                            Icons.Default.Add,
+                                        contentDescription =
+                                            null,
+                                        modifier =
+                                            Modifier.size(
+                                                18.dp
+                                            )
+                                    )
+
+                                    Spacer(
+                                        modifier =
+                                            Modifier.width(
+                                                4.dp
+                                            )
+                                    )
+
+                                    Text(
+                                        text =
+                                            "Agregar plato",
+                                        fontSize = 13.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+
+                            Row(
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(
+                                        10.dp
+                                    )
+                            ) {
+
+                                StatChip(
+                                    label =
+                                        "Total platos",
+                                    value =
+                                        total.toString(),
+                                    valueColor =
+                                        MaterialTheme.colorScheme.onSurface
+                                )
+
+                                StatChip(
+                                    label =
+                                        "Disponibles",
+                                    value =
+                                        disponibles.toString(),
+                                    valueColor =
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+
+                                StatChip(
+                                    label =
+                                        "Agotados",
+                                    value =
+                                        agotados.toString(),
+                                    valueColor =
+                                        MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        item {
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(
+                                        RoundedCornerShape(
+                                            12.dp
+                                        )
+                                    )
+                                    .background(
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    )
+                                    .padding(12.dp),
+
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Text(
+                                    text = "⚡",
+                                    fontSize = 14.sp
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            8.dp
+                                        )
+                                )
+
+                                Text(
+                                    text =
+                                        "Los cambios en disponibilidad se reflejan de inmediato en la app estudiantil ULEAM.",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        if (
+                            uiState.dishes.isEmpty()
+                        ) {
+
+                            item {
+
+                                Card(
+                                    modifier =
+                                        Modifier.fillMaxWidth(),
+                                    shape =
+                                        RoundedCornerShape(
+                                            16.dp
+                                        ),
+                                    colors =
+                                        CardDefaults
+                                            .cardColors(
+                                                containerColor =
+                                                    MaterialTheme.colorScheme.surface
+                                            )
+                                ) {
+
+                                    Column(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(
+                                                    24.dp
+                                                ),
+                                        horizontalAlignment =
+                                            Alignment.CenterHorizontally
+                                    ) {
+
+                                        Text(
+                                            text = "🍽",
+                                            fontSize = 34.sp
+                                        )
+
+                                        Spacer(
+                                            modifier =
+                                                Modifier.height(
+                                                    8.dp
+                                                )
+                                        )
+
+                                        Text(
+                                            text =
+                                                "Todavía no hay platos",
+                                            fontWeight =
+                                                FontWeight.Bold,
+                                            color =
+                                                MaterialTheme.colorScheme.onSurface
+                                        )
+
+                                        Spacer(
+                                            modifier =
+                                                Modifier.height(
+                                                    4.dp
+                                                )
+                                        )
+
+                                        Text(
+                                            text =
+                                                "Agrega el primer plato para comenzar a crear el menú de este Tasty.",
+                                            color =
+                                                MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize =
+                                                13.sp,
+                                            textAlign =
+                                                TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+
+                        } else {
+
+                            items(
+                                items =
+                                    uiState.dishes,
+                                key = {
+                                    it.id
+                                }
+                            ) { dish ->
+
+                                ManagerDishCard(
+                                    dish = dish,
+
+                                    onEdit = {
+                                        onEditDish(
+                                            dish.id
+                                                .toString()
+                                        )
+                                    },
+
+                                    onToggleAvailability = {
+                                        viewModel
+                                            .cambiarDisponibilidad(
+                                                dishId =
+                                                    dish.id,
+                                                disponibleActual =
+                                                    dish.disponible
+                                            )
+                                    },
+
+                                    onDelete = {
+                                        viewModel
+                                            .eliminarPlato(
+                                                dish.id
+                                            )
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -278,16 +745,52 @@ fun ManagerMenuScreen(
 }
 
 @Composable
-private fun RowScope.StatChip(label: String, value: String, valueColor: Color) {
+private fun RowScope.StatChip(
+    label: String,
+    value: String,
+    valueColor: Color
+) {
+
     Card(
-        modifier = Modifier.weight(1f),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-        border = BorderStroke(1.dp, MesaGoGray.copy(alpha = 0.12f))
+        modifier =
+            Modifier.weight(1f),
+        shape =
+            RoundedCornerShape(12.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+            ),
+        border =
+            BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = 0.12f
+                )
+            )
     ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(label, fontSize = 11.sp, color = MesaGoGray)
-            Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = valueColor)
+
+        Column(
+            modifier =
+                Modifier.padding(
+                    horizontal = 12.dp,
+                    vertical = 10.dp
+                )
+        ) {
+
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = value,
+                fontSize = 20.sp,
+                fontWeight =
+                    FontWeight.Bold,
+                color = valueColor
+            )
         }
     }
 }
@@ -297,143 +800,397 @@ private fun RowScope.StatChip(label: String, value: String, valueColor: Color) {
 private fun ManagerDishCard(
     dish: Dish,
     onEdit: () -> Unit,
-    onToggleSoldOut: () -> Unit,
-    onToggleVisibility: () -> Unit,
+    onToggleAvailability: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val imageRes = imagenDePlato(dish.name)
+
+    val imageRes =
+        imagenDePlato(
+            dish.nombre
+        )
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-        elevation = CardDefaults.cardElevation(2.dp)
+        modifier =
+            Modifier.fillMaxWidth(),
+        shape =
+            RoundedCornerShape(16.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+            ),
+        elevation =
+            CardDefaults.cardElevation(
+                2.dp
+            )
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(Modifier.fillMaxWidth()) {
+
+        Column(
+            modifier =
+                Modifier.padding(14.dp)
+        ) {
+
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth()
+            ) {
+
                 Box(
-                    Modifier
+                    modifier = Modifier
                         .size(72.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MesaGoGray.copy(alpha = 0.15f))
-                ) {
-                    if (imageRes != null) {
-                        Image(
-                            painter = painterResource(imageRes),
-                            contentDescription = dish.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                            colorFilter = if (dish.soldOut) {
-                                ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                            } else null
+                        .clip(
+                            RoundedCornerShape(
+                                12.dp
+                            )
                         )
+                        .background(
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.15f
+                            )
+                        )
+                ) {
+
+                    if (imageRes != null) {
+
+                        Image(
+                            painter =
+                                painterResource(
+                                    imageRes
+                                ),
+                            contentDescription =
+                                dish.nombre,
+                            contentScale =
+                                ContentScale.Crop,
+                            modifier =
+                                Modifier.fillMaxSize()
+                        )
+
                     } else {
-                        Text("🍽", fontSize = 28.sp, modifier = Modifier.align(Alignment.Center))
+
+                        Text(
+                            text = "🍽",
+                            fontSize = 28.sp,
+                            modifier =
+                                Modifier.align(
+                                    Alignment.Center
+                                )
+                        )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.Top) {
+
+                Spacer(
+                    modifier =
+                        Modifier.width(12.dp)
+                )
+
+                Column(
+                    modifier =
+                        Modifier.weight(1f)
+                ) {
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.Top
+                    ) {
+
                         Text(
-                            dish.name,
-                            fontWeight = FontWeight.Bold,
+                            text =
+                                dish.nombre,
+                            fontWeight =
+                                FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = if (dish.soldOut) MesaGoGray else MesaGoBlack,
-                            modifier = Modifier.weight(1f),
+                            color =
+                                if (
+                                    dish.disponible
+                                ) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            modifier =
+                                Modifier.weight(
+                                    1f
+                                ),
                             maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            overflow =
+                                TextOverflow.Ellipsis
                         )
+
+                        Spacer(
+                            modifier =
+                                Modifier.width(8.dp)
+                        )
+
                         Text(
-                            "$%.2f".format(dish.price),
-                            fontWeight = FontWeight.Bold,
-                            color = if (dish.soldOut) MesaGoGray else MesaGoRed,
+                            text =
+                                "$%.2f".format(
+                                    dish.precio
+                                ),
+                            fontWeight =
+                                FontWeight.Bold,
+                            color =
+                                if (
+                                    dish.disponible
+                                ) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             fontSize = 16.sp
                         )
-                        Box {
-                            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Default.MoreVert, contentDescription = "Opciones", tint = MesaGoGray)
-                            }
-                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Eliminar plato") },
-                                    onClick = {
-                                        menuExpanded = false
-                                        onDelete()
-                                    }
-                                )
-                            }
-                        }
                     }
+
                     Text(
-                        dish.description,
+                        text =
+                            dish.descripcion,
                         fontSize = 12.sp,
-                        color = MesaGoGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow =
+                            TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(6.dp))
-                    if (dish.soldOut) {
-                        Text("Agotado", fontSize = 12.sp, color = MesaGoGray, fontWeight = FontWeight.Medium)
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+
+                    Spacer(
+                        modifier =
+                            Modifier.height(6.dp)
+                    )
+
+                    if (dish.disponible) {
+
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
                             Box(
-                                Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(VerdeOk)
+                                modifier =
+                                    Modifier
+                                        .size(7.dp)
+                                        .clip(
+                                            CircleShape
+                                        )
+                                        .background(
+                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                        )
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Disponible", fontSize = 12.sp, color = VerdeOk)
+
+                            Spacer(
+                                modifier =
+                                    Modifier.width(
+                                        6.dp
+                                    )
+                            )
+
+                            Text(
+                                text = "Disponible",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
                         }
+
+                    } else {
+
+                        Text(
+                            text = "Agotado",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight =
+                                FontWeight.Medium
+                        )
                     }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(
+                modifier =
+                    Modifier.height(12.dp)
+            )
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                horizontalArrangement =
+                    Arrangement.spacedBy(
+                        8.dp
+                    ),
+                verticalArrangement =
+                    Arrangement.spacedBy(
+                        8.dp
+                    ),
+                modifier =
+                    Modifier.fillMaxWidth()
             ) {
+
                 OutlinedButton(
                     onClick = onEdit,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, MesaGoGray.copy(alpha = 0.3f)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    shape =
+                        RoundedCornerShape(
+                            20.dp
+                        ),
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.3f
+                            )
+                        ),
+                    contentPadding =
+                        PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        )
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = MesaGoBlack)
-                    Spacer(Modifier.width(4.dp))
-                    Text("Editar", fontSize = 12.sp, color = MesaGoBlack)
-                }
-                OutlinedButton(
-                    onClick = onToggleSoldOut,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, MesaGoRed.copy(alpha = 0.35f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (dish.soldOut) MesaGoGray.copy(alpha = 0.08f) else MesaGoRed.copy(alpha = 0.08f)
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
+
                     Icon(
-                        if (dish.soldOut) Icons.Default.Check else Icons.Default.Block,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = if (dish.soldOut) MesaGoGray else MesaGoRed
+                        imageVector =
+                            Icons.Default.Edit,
+                        contentDescription =
+                            null,
+                        modifier =
+                            Modifier.size(
+                                16.dp
+                            ),
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.width(4.dp))
+
+                    Spacer(
+                        modifier =
+                            Modifier.width(
+                                4.dp
+                            )
+                    )
+
                     Text(
-                        if (dish.soldOut) "Marcar disponible" else "Marcar agotado",
+                        text = "Editar",
                         fontSize = 12.sp,
-                        color = if (dish.soldOut) MesaGoGray else MesaGoRed
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                IconButton(onClick = onToggleVisibility) {
+
+                OutlinedButton(
+                    onClick =
+                        onToggleAvailability,
+                    shape =
+                        RoundedCornerShape(
+                            20.dp
+                        ),
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(
+                                alpha = 0.35f
+                            )
+                        ),
+                    colors =
+                        ButtonDefaults
+                            .outlinedButtonColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha =
+                                            0.08f
+                                    )
+                            ),
+                    contentPadding =
+                        PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        )
+                ) {
+
                     Icon(
-                        if (dish.visibleInCatalog) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = "Visibilidad en catálogo",
-                        tint = if (dish.visibleInCatalog) MesaGoGray else MesaGoRed
+                        imageVector =
+                            if (
+                                dish.disponible
+                            ) {
+                                Icons.Default.Block
+                            } else {
+                                Icons.Default.Check
+                            },
+                        contentDescription =
+                            null,
+                        modifier =
+                            Modifier.size(
+                                16.dp
+                            ),
+                        tint =
+                            if (
+                                dish.disponible
+                            ) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            }
+                    )
+
+                    Spacer(
+                        modifier =
+                            Modifier.width(
+                                4.dp
+                            )
+                    )
+
+                    Text(
+                        text =
+                            if (
+                                dish.disponible
+                            ) {
+                                "Marcar agotado"
+                            } else {
+                                "Marcar disponible"
+                            },
+                        fontSize = 12.sp,
+                        color =
+                            if (
+                                dish.disponible
+                            ) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            }
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onDelete,
+                    shape =
+                        RoundedCornerShape(
+                            20.dp
+                        ),
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(
+                                alpha = 0.35f
+                            )
+                        ),
+                    contentPadding =
+                        PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        )
+                ) {
+
+                    Icon(
+                        imageVector =
+                            Icons.Default.Delete,
+                        contentDescription =
+                            null,
+                        modifier =
+                            Modifier.size(
+                                16.dp
+                            ),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(
+                        modifier =
+                            Modifier.width(
+                                4.dp
+                            )
+                    )
+
+                    Text(
+                        text = "Eliminar",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -442,16 +1199,18 @@ private fun ManagerDishCard(
 }
 
 @Composable
-private fun managerNavColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = MesaGoRed,
-    selectedTextColor = MesaGoRed,
-    indicatorColor = MesaGoRed.copy(alpha = 0.12f),
-    unselectedIconColor = MesaGoGray,
-    unselectedTextColor = MesaGoGray
-)
-
-@Preview(showBackground = true, heightDp = 900)
-@Composable
-private fun PreviewManagerMenu() {
-    MaterialTheme { ManagerMenuScreen() }
-}
+private fun managerNavColors() =
+    NavigationBarItemDefaults.colors(
+        selectedIconColor =
+            MaterialTheme.colorScheme.primary,
+        selectedTextColor =
+            MaterialTheme.colorScheme.primary,
+        indicatorColor =
+            MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.12f
+            ),
+        unselectedIconColor =
+            MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor =
+            MaterialTheme.colorScheme.onSurfaceVariant
+    )

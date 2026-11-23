@@ -12,21 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -36,219 +32,360 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.mesago.R
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import com.example.mesago.ui.viewmodel.RegisterEvent
+import com.example.mesago.ui.viewmodel.RegisterViewModel
 
 @Composable
 fun RegisterScreen(
+    onRegisterSuccess: () -> Unit,
     onLoginClick: () -> Unit,
-    onRegisterSuccess: () -> Unit = onLoginClick
+    viewModel: RegisterViewModel = hiltViewModel()
 ) {
 
-    var nombre by rememberSaveable { mutableStateOf("") }
-    var correo by rememberSaveable { mutableStateOf("") }
-    var contrasena by rememberSaveable { mutableStateOf("") }
-    var confirmarContrasena by rememberSaveable { mutableStateOf("") }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var mostrarContrasena by rememberSaveable { mutableStateOf(false) }
-    var mostrarConfirmacion by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+
+        viewModel.events.collect { event ->
+
+            when (event) {
+
+                is RegisterEvent.RegisterSuccess -> {
+                    onRegisterSuccess()
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MesaGoWhite)
+            .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
 
         Image(
-            painter = painterResource(id = R.drawable.mesago_logo),
+            painter = painterResource(
+                id = R.drawable.mesago_logo
+            ),
             contentDescription = "Logo MesaGo",
             modifier = Modifier.size(140.dp)
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
 
         Text(
             text = "Crear cuenta",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = MesaGoBlack
+            color = MaterialTheme.colorScheme.onSurface
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(
+            modifier = Modifier.height(6.dp)
+        )
+
+        Text(
+            text = "Regístrate con tu correo institucional de ULEAM",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(
+            modifier = Modifier.height(22.dp)
+        )
 
         OutlinedTextField(
-            value = nombre,
-            onValueChange = { nombre = it },
+            value = uiState.nombre,
+            onValueChange = {
+                viewModel.onNombreChange(it)
+            },
             label = {
                 Text("Nombre completo")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            isError = uiState.errorNombre != null,
+            supportingText = {
+
+                if (uiState.errorNombre != null) {
+                    Text(
+                        text = uiState.errorNombre ?: "",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                errorBorderColor = MaterialTheme.colorScheme.primary,
+                errorLabelColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary
             )
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
 
         OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it },
+            value = uiState.correo,
+            onValueChange = {
+                viewModel.onCorreoChange(it)
+            },
             label = {
                 Text("Correo institucional")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            isError = uiState.errorCorreo != null,
+            supportingText = {
+
+                if (uiState.errorCorreo != null) {
+                    Text(
+                        text = uiState.errorCorreo ?: "",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                errorBorderColor = MaterialTheme.colorScheme.primary,
+                errorLabelColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary
             )
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
 
         OutlinedTextField(
-            value = contrasena,
-            onValueChange = { contrasena = it },
+            value = uiState.contrasena,
+            onValueChange = {
+                viewModel.onContrasenaChange(it)
+            },
             label = {
                 Text("Contraseña")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = if (mostrarContrasena) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
+            isError = uiState.errorContrasena != null,
+            visualTransformation =
+                if (uiState.mostrarContrasena) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
             trailingIcon = {
-                IconButton(
+
+                TextButton(
                     onClick = {
-                        mostrarContrasena = !mostrarContrasena
+                        viewModel.onMostrarContrasenaChange()
                     }
                 ) {
-                    Icon(
-                        imageVector = if (mostrarContrasena) {
-                            Icons.Default.VisibilityOff
-                        } else {
-                            Icons.Default.Visibility
-                        },
-                        contentDescription = if (mostrarContrasena) {
-                            "Ocultar contraseña"
-                        } else {
-                            "Mostrar contraseña"
-                        },
-                        tint = MesaGoGray
+
+                    Text(
+                        text =
+                            if (uiState.mostrarContrasena) {
+                                "Ocultar"
+                            } else {
+                                "Ver"
+                            },
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            supportingText = {
+
+                if (uiState.errorContrasena != null) {
+
+                    Text(
+                        text = uiState.errorContrasena ?: "",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                } else {
+
+                    Text(
+                        text = "Mínimo 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                errorBorderColor = MaterialTheme.colorScheme.primary,
+                errorLabelColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary
             )
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
 
         OutlinedTextField(
-            value = confirmarContrasena,
-            onValueChange = { confirmarContrasena = it },
+            value = uiState.confirmarContrasena,
+            onValueChange = {
+                viewModel.onConfirmarContrasenaChange(it)
+            },
             label = {
                 Text("Confirmar contraseña")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = if (mostrarConfirmacion) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
+            isError =
+                uiState.errorConfirmarContrasena != null,
+            visualTransformation =
+                if (
+                    uiState.mostrarConfirmarContrasena
+                ) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
             trailingIcon = {
-                IconButton(
+
+                TextButton(
                     onClick = {
-                        mostrarConfirmacion = !mostrarConfirmacion
+                        viewModel
+                            .onMostrarConfirmarContrasenaChange()
                     }
                 ) {
-                    Icon(
-                        imageVector = if (mostrarConfirmacion) {
-                            Icons.Default.VisibilityOff
-                        } else {
-                            Icons.Default.Visibility
-                        },
-                        contentDescription = if (mostrarConfirmacion) {
-                            "Ocultar confirmación"
-                        } else {
-                            "Mostrar confirmación"
-                        },
-                        tint = MesaGoGray
+
+                    Text(
+                        text =
+                            if (
+                                uiState.mostrarConfirmarContrasena
+                            ) {
+                                "Ocultar"
+                            } else {
+                                "Ver"
+                            },
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            supportingText = {
+
+                if (
+                    uiState.errorConfirmarContrasena != null
+                ) {
+
+                    Text(
+                        text =
+                            uiState.errorConfirmarContrasena
+                                ?: "",
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                errorBorderColor = MaterialTheme.colorScheme.primary,
+                errorLabelColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary
             )
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        if (uiState.errorGeneral != null) {
+
+            Spacer(
+                modifier = Modifier.height(10.dp)
+            )
+
+            Text(
+                text = uiState.errorGeneral ?: "",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(18.dp)
+        )
 
         Button(
-            onClick = onRegisterSuccess,
+            onClick = {
+                viewModel.register()
+            },
+            enabled = !uiState.cargando,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MesaGoRed
+                containerColor = MaterialTheme.colorScheme.primary
             )
         ) {
-            Text(
-                text = "Registrarse",
-                color = MesaGoWhite,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+
+            if (uiState.cargando) {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+
+            } else {
+
+                Text(
+                    text = "Crear cuenta",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(
+            modifier = Modifier.height(18.dp)
+        )
 
         Text(
-            text = "¿Ya tienes una cuenta? Iniciar sesión",
+            text = "¿Ya tienes una cuenta? Inicia sesión",
+            color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
-            color = MesaGoRed,
             textAlign = TextAlign.Center,
             modifier = Modifier.clickable {
                 onLoginClick()
             }
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(28.dp)
+        )
     }
 }

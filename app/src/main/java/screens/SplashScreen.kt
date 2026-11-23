@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -20,16 +21,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mesago.R
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoLightGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
 import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
-    onFinish: () -> Unit
+    onFinish: suspend () -> Unit
 ) {
 
     LaunchedEffect(Unit) {
@@ -40,7 +36,7 @@ fun SplashScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MesaGoWhite),
+            .background(MaterialTheme.colorScheme.surface),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -62,8 +58,8 @@ fun SplashScreen(
                 width = 220.dp,
                 height = 6.dp
             ),
-            color = MesaGoRed,
-            trackColor = MesaGoLightGray
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
 
         Spacer(
@@ -73,7 +69,7 @@ fun SplashScreen(
         Text(
             text = "Cargando...",
             fontSize = 16.sp,
-            color = MesaGoGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(
@@ -85,7 +81,7 @@ fun SplashScreen(
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            color = MesaGoBlack
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Spacer(
@@ -96,7 +92,7 @@ fun SplashScreen(
             text = "Universidad Laica Eloy Alfaro de Manabí",
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
-            color = MesaGoGray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

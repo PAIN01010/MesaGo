@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DinnerDining
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +35,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,359 +43,992 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mesago.model.Dish
-import com.example.mesago.model.SampleData
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mesago.ui.viewmodel.DishFormEvent
+import com.example.mesago.ui.viewmodel.DishFormViewModel
 
-private val FondoPantalla = Color(0xFFF7F5F3)
-private val RosaSuave = Color(0xFFFCE4EC)
 
-/**
- * @param dishId null = agregar plato; con id = editar plato existente.
- */
 @Composable
 fun DishFormScreen(
     dishId: String? = null,
     onBack: () -> Unit = {},
-    onCancel: () -> Unit = onBack
+    onCancel: () -> Unit = onBack,
+    viewModel: DishFormViewModel = hiltViewModel()
 ) {
-    val dishes = SampleData.managerDishes
-    val existing = dishId?.let { id -> dishes.find { it.id == id } }
-    val isNew = existing == null
 
-    var nombre by rememberSaveable(dishId) { mutableStateOf(existing?.name ?: "") }
-    var descripcion by rememberSaveable(dishId) { mutableStateOf(existing?.description ?: "") }
-    var precio by rememberSaveable(dishId) {
-        mutableStateOf(existing?.price?.let { "%.2f".format(it) } ?: "2.50")
+    val uiState by
+    viewModel.uiState.collectAsStateWithLifecycle()
+
+    val dishIdInt =
+        dishId?.toIntOrNull()
+
+    LaunchedEffect(dishIdInt) {
+
+        viewModel.inicializar(
+            dishId = dishIdInt
+        )
     }
-    var agotado by rememberSaveable(dishId) { mutableStateOf(existing?.soldOut ?: false) }
-    var visible by rememberSaveable(dishId) { mutableStateOf(existing?.visibleInCatalog ?: true) }
-    var error by rememberSaveable { mutableStateOf(false) }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = MesaGoBlack,
-        unfocusedTextColor = MesaGoBlack,
-        focusedLabelColor = MesaGoRed,
-        unfocusedLabelColor = MesaGoGray,
-        cursorColor = MesaGoRed,
-        focusedBorderColor = MesaGoRed,
-        unfocusedBorderColor = MesaGoGray.copy(alpha = 0.5f)
-    )
+    LaunchedEffect(Unit) {
+
+        viewModel.events.collect { event ->
+
+            when (event) {
+
+                DishFormEvent.Guardado -> {
+                    onBack()
+                }
+            }
+        }
+    }
+
+    val fieldColors =
+        OutlinedTextFieldDefaults.colors(
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor =
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = 0.5f
+                )
+        )
 
     Scaffold(
-        containerColor = FondoPantalla,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+
         topBar = {
+
             TopAppBar(
+
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = MesaGoBlack)
+
+                    IconButton(
+                        onClick = onBack
+                    ) {
+
+                        Icon(
+                            imageVector =
+                                Icons.AutoMirrored
+                                    .Filled.ArrowBack,
+                            contentDescription =
+                                "Volver",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 },
+
                 title = {
+
                     Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+
+                        Row(
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
                             Text(
-                                if (isNew) "Agregar plato" else "Editar plato",
-                                fontWeight = FontWeight.Bold,
+                                text =
+                                    if (
+                                        uiState.editando
+                                    ) {
+                                        "Editar plato"
+                                    } else {
+                                        "Agregar plato"
+                                    },
+                                fontWeight =
+                                    FontWeight.Bold,
                                 fontSize = 18.sp,
-                                color = MesaGoBlack
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            if (isNew) {
-                                Spacer(Modifier.width(8.dp))
+
+                            if (!uiState.editando) {
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            8.dp
+                                        )
+                                )
+
                                 Text(
-                                    "Nuevo",
+                                    text = "Nuevo",
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MesaGoRed,
-                                    modifier = Modifier
-                                        .background(RosaSuave, RoundedCornerShape(50))
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    fontWeight =
+                                        FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier =
+                                        Modifier
+                                            .background(
+                                                MaterialTheme.colorScheme.primaryContainer,
+                                                RoundedCornerShape(
+                                                    50
+                                                )
+                                            )
+                                            .padding(
+                                                horizontal =
+                                                    8.dp,
+                                                vertical =
+                                                    2.dp
+                                            )
                                 )
                             }
                         }
-                        Text("Tasty Central · Campus ULEAM", fontSize = 12.sp, color = MesaGoGray)
+
+                        Text(
+                            text =
+                                "Menú del Tasty asignado",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
+
                 actions = {
+
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .background(MesaGoRed.copy(alpha = 0.1f), RoundedCornerShape(50))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                        verticalAlignment =
+                            Alignment.CenterVertically,
+                        modifier =
+                            Modifier
+                                .padding(
+                                    end = 12.dp
+                                )
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = 0.1f
+                                    ),
+                                    RoundedCornerShape(
+                                        50
+                                    )
+                                )
+                                .padding(
+                                    horizontal = 10.dp,
+                                    vertical = 4.dp
+                                )
                     ) {
-                        Icon(Icons.Default.Shield, contentDescription = null, tint = MesaGoRed, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Encargado", fontSize = 11.sp, color = MesaGoRed, fontWeight = FontWeight.SemiBold)
+
+                        Icon(
+                            imageVector =
+                                Icons.Default.Shield,
+                            contentDescription =
+                                null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier.size(
+                                    14.dp
+                                )
+                        )
+
+                        Spacer(
+                            modifier =
+                                Modifier.width(
+                                    4.dp
+                                )
+                        )
+
+                        Text(
+                            text = "Encargado",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight =
+                                FontWeight.SemiBold
+                        )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = FondoPantalla)
+
+                colors =
+                    TopAppBarDefaults
+                        .topAppBarColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.surfaceContainerLow
+                        )
             )
         }
     ) { padding ->
+
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.TopCenter
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            contentAlignment =
+                Alignment.TopCenter
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                FormSection(title = "FOTOGRAFÍA DEL PLATO") {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Box(
+
+            when {
+
+                uiState.cargando -> {
+
+                    Column(
+                        modifier =
                             Modifier
-                                .size(88.dp)
-                                .background(MesaGoGray.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(40.dp),
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Spacer(
+                            modifier =
+                                Modifier.height(
+                                    10.dp
+                                )
+                        )
+
+                        Text(
+                            text =
+                                "Cargando información del plato...",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                else -> {
+
+                    Column(
+                        modifier =
+                            Modifier
+                                .widthIn(
+                                    max = 640.dp
+                                )
+                                .fillMaxWidth()
+                                .verticalScroll(
+                                    rememberScrollState()
+                                )
+                                .padding(
+                                    horizontal =
+                                        16.dp,
+                                    vertical =
+                                        8.dp
+                                ),
+                        verticalArrangement =
+                            Arrangement.spacedBy(
+                                14.dp
+                            )
+                    ) {
+
+                        FormSection(
+                            title =
+                                "FOTOGRAFÍA DEL PLATO"
                         ) {
-                            Icon(Icons.Default.BrokenImage, contentDescription = null, tint = MesaGoGray, modifier = Modifier.size(32.dp))
-                            Icon(
-                                Icons.Default.AddAPhoto,
-                                contentDescription = null,
-                                tint = MesaGoRed,
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(6.dp)
-                                    .size(18.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            OutlinedButton(
-                                onClick = { },
-                                shape = RoundedCornerShape(24.dp),
-                                border = BorderStroke(1.dp, MesaGoRed),
-                                modifier = Modifier.fillMaxWidth()
+
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically,
+                                modifier =
+                                    Modifier.fillMaxWidth()
                             ) {
-                                Text("Seleccionar imagen", color = MesaGoRed, fontSize = 13.sp)
+
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .size(
+                                                88.dp
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                    alpha =
+                                                        0.12f
+                                                ),
+                                                RoundedCornerShape(
+                                                    12.dp
+                                                )
+                                            ),
+                                    contentAlignment =
+                                        Alignment.Center
+                                ) {
+
+                                    Icon(
+                                        imageVector =
+                                            Icons.Default
+                                                .BrokenImage,
+                                        contentDescription =
+                                            null,
+                                        tint =
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier =
+                                            Modifier.size(
+                                                32.dp
+                                            )
+                                    )
+
+                                    Icon(
+                                        imageVector =
+                                            Icons.Default
+                                                .AddAPhoto,
+                                        contentDescription =
+                                            null,
+                                        tint =
+                                            MaterialTheme.colorScheme.primary,
+                                        modifier =
+                                            Modifier
+                                                .align(
+                                                    Alignment.BottomEnd
+                                                )
+                                                .padding(
+                                                    6.dp
+                                                )
+                                                .size(
+                                                    18.dp
+                                                )
+                                    )
+                                }
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            14.dp
+                                        )
+                                )
+
+                                Column(
+                                    modifier =
+                                        Modifier.weight(
+                                            1f
+                                        )
+                                ) {
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            // La selección real
+                                            // de imagen se
+                                            // implementará
+                                            // posteriormente.
+                                        },
+                                        shape =
+                                            RoundedCornerShape(
+                                                24.dp
+                                            ),
+                                        border =
+                                            BorderStroke(
+                                                1.dp,
+                                                MaterialTheme.colorScheme.primary
+                                            ),
+                                        modifier =
+                                            Modifier.fillMaxWidth()
+                                    ) {
+
+                                        Text(
+                                            text =
+                                                "Seleccionar imagen",
+                                            color =
+                                                MaterialTheme.colorScheme.primary,
+                                            fontSize =
+                                                13.sp
+                                        )
+                                    }
+
+                                    Spacer(
+                                        modifier =
+                                            Modifier.height(
+                                                6.dp
+                                            )
+                                    )
+
+                                    Text(
+                                        text =
+                                            "Formato JPG, PNG o WebP. Máx. 5MB. Foto nítida para los estudiantes.",
+                                        fontSize =
+                                            11.sp,
+                                        color =
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
+                                        lineHeight =
+                                            14.sp
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Formato JPG, PNG o WebP. Máx. 5MB. Foto nítida para los estudiantes.",
-                                fontSize = 11.sp,
-                                color = MesaGoGray,
-                                lineHeight = 14.sp
+                        }
+
+                        FormSection(
+                            title = null
+                        ) {
+
+                            FieldLabel(
+                                text =
+                                    "Nombre del plato *",
+                                trailing =
+                                    "Requerido"
+                            )
+
+                            OutlinedTextField(
+                                value =
+                                    uiState.nombre,
+                                onValueChange =
+                                    viewModel::onNombreChange,
+
+                                placeholder = {
+
+                                    Text(
+                                        text =
+                                            "Ej. Pollo al horno con menestra",
+                                        fontSize =
+                                            14.sp
+                                    )
+                                },
+
+                                leadingIcon = {
+
+                                    Icon(
+                                        imageVector =
+                                            Icons.Default
+                                                .DinnerDining,
+                                        contentDescription =
+                                            null,
+                                        tint =
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                },
+
+                                singleLine = true,
+
+                                isError =
+                                    uiState.errorNombre !=
+                                            null,
+
+                                supportingText = {
+
+                                    uiState.errorNombre
+                                        ?.let { error ->
+
+                                            Text(
+                                                text =
+                                                    error,
+                                                color =
+                                                    MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                },
+
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+
+                                shape =
+                                    RoundedCornerShape(
+                                        12.dp
+                                    ),
+
+                                colors =
+                                    fieldColors
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(
+                                        12.dp
+                                    )
+                            )
+
+                            FieldLabel(
+                                text =
+                                    "Descripción y acompañamientos *",
+                                trailing =
+                                    "Requerido"
+                            )
+
+                            OutlinedTextField(
+                                value =
+                                    uiState.descripcion,
+
+                                onValueChange =
+                                    viewModel::onDescripcionChange,
+
+                                placeholder = {
+
+                                    Text(
+                                        text =
+                                            "Ingredientes, porciones y acompañamientos incluidos.",
+                                        fontSize =
+                                            14.sp
+                                    )
+                                },
+
+                                minLines = 3,
+
+                                isError =
+                                    uiState.errorDescripcion !=
+                                            null,
+
+                                supportingText = {
+
+                                    uiState.errorDescripcion
+                                        ?.let { error ->
+
+                                            Text(
+                                                text =
+                                                    error,
+                                                color =
+                                                    MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                },
+
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+
+                                shape =
+                                    RoundedCornerShape(
+                                        12.dp
+                                    ),
+
+                                colors =
+                                    fieldColors
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(
+                                        12.dp
+                                    )
+                            )
+
+                            FieldLabel(
+                                text =
+                                    "Precio oficial (USD) *",
+                                trailing =
+                                    "Tarifa estudiante ULEAM"
+                            )
+
+                            OutlinedTextField(
+                                value =
+                                    uiState.precio,
+
+                                onValueChange =
+                                    viewModel::onPrecioChange,
+
+                                leadingIcon = {
+
+                                    Icon(
+                                        imageVector =
+                                            Icons.Default
+                                                .AttachMoney,
+                                        contentDescription =
+                                            null,
+                                        tint =
+                                            MaterialTheme.colorScheme.primary
+                                    )
+                                },
+
+                                trailingIcon = {
+
+                                    Text(
+                                        text = "USD",
+                                        color =
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier =
+                                            Modifier.padding(
+                                                end = 12.dp
+                                            )
+                                    )
+                                },
+
+                                singleLine = true,
+
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        keyboardType =
+                                            KeyboardType.Decimal
+                                    ),
+
+                                isError =
+                                    uiState.errorPrecio !=
+                                            null,
+
+                                supportingText = {
+
+                                    uiState.errorPrecio
+                                        ?.let { error ->
+
+                                            Text(
+                                                text =
+                                                    error,
+                                                color =
+                                                    MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                },
+
+                                modifier =
+                                    Modifier.fillMaxWidth(),
+
+                                shape =
+                                    RoundedCornerShape(
+                                        12.dp
+                                    ),
+
+                                colors =
+                                    fieldColors
                             )
                         }
-                    }
-                }
 
-                FormSection(title = null) {
-                    FieldLabel("Nombre del plato *", trailing = "Requerido")
-                    OutlinedTextField(
-                        value = nombre,
-                        onValueChange = { nombre = it },
-                        placeholder = { Text("Ej. Pollo al horno con menestra", fontSize = 14.sp) },
-                        leadingIcon = { Icon(Icons.Default.DinnerDining, contentDescription = null, tint = MesaGoGray) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
-                    )
+                        FormSection(
+                            title =
+                                "DISPONIBILIDAD EN VITRINA"
+                        ) {
 
-                    Spacer(Modifier.height(12.dp))
+                            Row(
+                                verticalAlignment =
+                                    Alignment.Top
+                            ) {
 
-                    FieldLabel("Descripción y acompañamientos", trailing = "Opcional")
-                    OutlinedTextField(
-                        value = descripcion,
-                        onValueChange = { descripcion = it },
-                        placeholder = {
-                            Text(
-                                "Ingredientes, porciones y acompañamientos incluidos en la tarifa estudiante.",
-                                fontSize = 14.sp
-                            )
-                        },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
-                    )
+                                Checkbox(
+                                    checked =
+                                        !uiState.disponible,
 
-                    Spacer(Modifier.height(12.dp))
+                                    onCheckedChange = {
+                                            agotado ->
 
-                    FieldLabel("Precio oficial (USD) *", trailing = "Tarifa estudiante ULEAM")
-                    OutlinedTextField(
-                        value = precio,
-                        onValueChange = { precio = it },
-                        leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null, tint = MesaGoRed) },
-                        trailingIcon = { Text("USD", color = MesaGoGray, modifier = Modifier.padding(end = 12.dp)) },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = fieldColors
-                    )
-                }
+                                        viewModel
+                                            .onDisponibleChange(
+                                                !agotado
+                                            )
+                                    },
 
-                FormSection(title = "DISPONIBILIDAD EN VITRINA") {
-                    Row(verticalAlignment = Alignment.Top) {
-                        Checkbox(
-                            checked = agotado,
-                            onCheckedChange = { agotado = it },
-                            colors = CheckboxDefaults.colors(checkedColor = MesaGoRed)
-                        )
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = MesaGoRed, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Marcar como agotado", fontWeight = FontWeight.Medium, color = MesaGoBlack)
+                                    colors =
+                                        CheckboxDefaults
+                                            .colors(
+                                                checkedColor =
+                                                    MaterialTheme.colorScheme.primary
+                                            )
+                                )
+
+                                Column(
+                                    modifier =
+                                        Modifier.weight(
+                                            1f
+                                        )
+                                ) {
+
+                                    Row(
+                                        verticalAlignment =
+                                            Alignment.CenterVertically
+                                    ) {
+
+                                        Icon(
+                                            imageVector =
+                                                Icons.Default
+                                                    .Warning,
+                                            contentDescription =
+                                                null,
+                                            tint =
+                                                MaterialTheme.colorScheme.primary,
+                                            modifier =
+                                                Modifier.size(
+                                                    18.dp
+                                                )
+                                        )
+
+                                        Spacer(
+                                            modifier =
+                                                Modifier.width(
+                                                    6.dp
+                                                )
+                                        )
+
+                                        Text(
+                                            text =
+                                                "Marcar como agotado",
+                                            fontWeight =
+                                                FontWeight.Medium,
+                                            color =
+                                                MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+
+                                    Text(
+                                        text =
+                                            "Los estudiantes verán el indicador «Agotado» mientras este plato no esté disponible.",
+                                        fontSize =
+                                            12.sp,
+                                        color =
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                            Text(
-                                "Los estudiantes verán el indicador gris «Agotado» en el catálogo.",
-                                fontSize = 12.sp,
-                                color = MesaGoGray
-                            )
                         }
-                    }
 
-                    Spacer(Modifier.height(8.dp))
+                        uiState.errorGeneral
+                            ?.let { error ->
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Visibility, contentDescription = null, tint = MesaGoRed, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Visible en catálogo", fontWeight = FontWeight.Medium, color = MesaGoBlack)
-                            Text("Publicado en la lista del comedor", fontSize = 12.sp, color = MesaGoGray)
-                        }
-                        Switch(
-                            checked = visible,
-                            onCheckedChange = { visible = it },
-                            colors = SwitchDefaults.colors(checkedTrackColor = MesaGoRed, checkedThumbColor = MesaGoWhite)
-                        )
-                    }
-                }
+                                Card(
+                                    modifier =
+                                        Modifier.fillMaxWidth(),
+                                    shape =
+                                        RoundedCornerShape(
+                                            12.dp
+                                        ),
+                                    colors =
+                                        CardDefaults.cardColors(
+                                            containerColor =
+                                                MaterialTheme.colorScheme.primary.copy(
+                                                    alpha =
+                                                        0.08f
+                                                )
+                                        )
+                                ) {
 
-                if (error) {
-                    Text(
-                        "Completa el nombre y un precio válido.",
-                        color = MesaGoRed,
-                        fontSize = 13.sp
-                    )
-                }
+                                    Text(
+                                        text = error,
+                                        color =
+                                            MaterialTheme.colorScheme.primary,
+                                        fontSize =
+                                            13.sp,
+                                        modifier =
+                                            Modifier.padding(
+                                                12.dp
+                                            ),
+                                        textAlign =
+                                            TextAlign.Center
+                                    )
+                                }
+                            }
 
-                Button(
-                    onClick = {
-                        val p = precio.replace(',', '.').toDoubleOrNull()
-                        if (nombre.isBlank() || p == null) {
-                            error = true
-                        } else {
-                            error = false
-                            val plato = Dish(
-                                id = existing?.id ?: System.currentTimeMillis().toString(),
-                                name = nombre.trim(),
-                                description = descripcion.trim(),
-                                price = p,
-                                soldOut = agotado,
-                                visibleInCatalog = visible
-                            )
-                            if (existing == null) {
-                                dishes.add(plato)
+                        Button(
+                            onClick = {
+                                viewModel.guardar()
+                            },
+
+                            enabled =
+                                !uiState.guardando,
+
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(
+                                        52.dp
+                                    ),
+
+                            shape =
+                                RoundedCornerShape(
+                                    14.dp
+                                ),
+
+                            colors =
+                                ButtonDefaults
+                                    .buttonColors(
+                                        containerColor =
+                                            MaterialTheme.colorScheme.primary
+                                    )
+                        ) {
+
+                            if (
+                                uiState.guardando
+                            ) {
+
+                                CircularProgressIndicator(
+                                    modifier =
+                                        Modifier.size(
+                                            22.dp
+                                        ),
+                                    color =
+                                        MaterialTheme.colorScheme.onPrimary,
+                                    strokeWidth =
+                                        2.dp
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            8.dp
+                                        )
+                                )
+
+                                Text(
+                                    text =
+                                        "Guardando...",
+                                    color =
+                                        MaterialTheme.colorScheme.onPrimary,
+                                    fontWeight =
+                                        FontWeight.SemiBold
+                                )
+
                             } else {
-                                val i = dishes.indexOfFirst { it.id == existing.id }
-                                if (i >= 0) dishes[i] = plato
+
+                                Icon(
+                                    imageVector =
+                                        Icons.Default.Check,
+                                    contentDescription =
+                                        null,
+                                    tint =
+                                        MaterialTheme.colorScheme.onPrimary
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(
+                                            8.dp
+                                        )
+                                )
+
+                                Text(
+                                    text =
+                                        if (
+                                            uiState.editando
+                                        ) {
+                                            "Guardar cambios"
+                                        } else {
+                                            "Guardar plato"
+                                        },
+                                    color =
+                                        MaterialTheme.colorScheme.onPrimary,
+                                    fontWeight =
+                                        FontWeight.SemiBold,
+                                    fontSize =
+                                        16.sp
+                                )
                             }
-                            onBack()
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MesaGoRed)
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = null, tint = MesaGoWhite)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Guardar plato", color = MesaGoWhite, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                }
 
-                TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Cancelar y volver a la lista", color = MesaGoGray, fontSize = 14.sp)
-                }
+                        TextButton(
+                            onClick = onCancel,
+                            enabled =
+                                !uiState.guardando,
+                            modifier =
+                                Modifier.align(
+                                    Alignment.CenterHorizontally
+                                )
+                        ) {
 
-                Spacer(Modifier.height(16.dp))
+                            Text(
+                                text =
+                                    "Cancelar y volver a la lista",
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize =
+                                    14.sp
+                            )
+                        }
+
+                        Spacer(
+                            modifier =
+                                Modifier.height(
+                                    16.dp
+                                )
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FormSection(title: String?, content: @Composable () -> Unit) {
+private fun FormSection(
+    title: String?,
+    content: @Composable () -> Unit
+) {
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-        elevation = CardDefaults.cardElevation(1.dp)
+        modifier =
+            Modifier.fillMaxWidth(),
+        shape =
+            RoundedCornerShape(
+                16.dp
+            ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.surface
+            ),
+        elevation =
+            CardDefaults.cardElevation(
+                1.dp
+            )
     ) {
-        Column(Modifier.padding(16.dp)) {
-            if (title != null) {
-                Text(
-                    title,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MesaGoGray,
-                    letterSpacing = 0.8.sp
+
+        Column(
+            modifier =
+                Modifier.padding(
+                    16.dp
                 )
-                Spacer(Modifier.height(12.dp))
+        ) {
+
+            if (title != null) {
+
+                Text(
+                    text = title,
+                    fontSize = 11.sp,
+                    fontWeight =
+                        FontWeight.Bold,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing =
+                        0.8.sp
+                )
+
+                Spacer(
+                    modifier =
+                        Modifier.height(
+                            12.dp
+                        )
+                )
             }
+
             content()
         }
     }
 }
 
 @Composable
-private fun FieldLabel(text: String, trailing: String) {
+private fun FieldLabel(
+    text: String,
+    trailing: String
+) {
+
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    bottom = 6.dp
+                ),
+
+        horizontalArrangement =
+            Arrangement.SpaceBetween,
+
+        verticalAlignment =
+            Alignment.CenterVertically
     ) {
-        Text(text, fontWeight = FontWeight.Medium, color = MesaGoBlack, fontSize = 14.sp)
-        Text(trailing, fontSize = 11.sp, color = MesaGoGray)
+
+        Text(
+            text = text,
+            fontWeight =
+                FontWeight.Medium,
+            color =
+                MaterialTheme.colorScheme.onSurface,
+            fontSize =
+                14.sp
+        )
+
+        Text(
+            text = trailing,
+            fontSize =
+                11.sp,
+            color =
+                MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
-}
-
-@Preview(showBackground = true, heightDp = 900)
-@Composable
-private fun PreviewDishFormNew() {
-    com.example.mesago.ui.theme.MesaGoTheme { DishFormScreen(dishId = null) }
-}
-
-@Preview(showBackground = true, heightDp = 900)
-@Composable
-private fun PreviewDishFormEdit() {
-    com.example.mesago.ui.theme.MesaGoTheme { DishFormScreen(dishId = "1") }
 }

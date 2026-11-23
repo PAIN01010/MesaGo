@@ -1,4 +1,7 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class
+)
 
 package com.example.mesago.screens
 
@@ -32,19 +35,18 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,272 +56,729 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mesago.model.platosDemo
-import com.example.mesago.model.tastysDemo
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mesago.ui.viewmodel.DetallePlatoViewModel
 
-private val Verde = Color(0xFF2E7D32)
-private val VerdeSuave = Color(0xFFE3F5E8)
-private val Fondo = Color(0xFFF7F5F3)
 
-// Detalle de un plato: imagen, nombre, precio, descripción, disponibilidad y ubicación.
 @Composable
 fun DetallePlatoScreen(
-    platoId: Int = 0,
-    tastyId: Int = 0,
-    onVolver: () -> Unit = {}
+    platoId: Int,
+    tastyId: Int,
+    onVolver: () -> Unit = {},
+    viewModel: DetallePlatoViewModel = hiltViewModel()
 ) {
-    val plato = platosDemo.getOrNull(platoId)
-    val tasty = tastysDemo.getOrNull(tastyId)
-    var favorito by remember { mutableStateOf(false) }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(
+        platoId,
+        tastyId
+    ) {
+        viewModel.cargarDetalle(
+            platoId = platoId,
+            tastyId = tastyId
+        )
+    }
 
     Scaffold(
-        containerColor = Fondo,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+
         topBar = {
             CenterAlignedTopAppBar(
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Fondo),
+                colors =
+                    TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+
                 title = {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
                         Text(
-                            "MESAGO · CAMPUS",
-                            color = MesaGoRed,
+                            text = "MESAGO · CAMPUS",
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.8.sp
                         )
-                        Text("Detalle del plato", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+                        Text(
+                            text = "Detalle del plato",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 },
+
                 navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    IconButton(
+                        onClick = onVolver
+                    ) {
+                        Icon(
+                            imageVector =
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Volver al menú"
+                        )
                     }
                 },
+
                 actions = {
-                    IconButton(onClick = { favorito = !favorito }) {
+                    IconButton(
+                        onClick = {
+                            viewModel.onFavoritoChange()
+                        }
+                    ) {
                         Icon(
-                            if (favorito) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = "Favorito",
-                            tint = if (favorito) MesaGoRed else MesaGoGray
+                            imageVector =
+                                if (uiState.favorito) {
+                                    Icons.Default.Favorite
+                                } else {
+                                    Icons.Default.FavoriteBorder
+                                },
+                            contentDescription =
+                                if (uiState.favorito) {
+                                    "Quitar de favoritos"
+                                } else {
+                                    "Agregar a favoritos"
+                                },
+                            tint =
+                                if (uiState.favorito) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                         )
                     }
                 }
             )
         },
+
         bottomBar = {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 12.dp
+                    )
+            ) {
                 Button(
                     onClick = onVolver,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MesaGoBlack,
-                        contentColor = Color.White
-                    )
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.inverseSurface,
+                            contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                        )
                 ) {
-                    Text("↩  Volver al menú", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "↩  Volver al menú",
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
     ) { padding ->
-        if (plato == null) {
-            Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Plato no encontrado")
-            }
-        } else {
-            Column(
-                Modifier
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // Imagen (placeholder) con etiquetas superpuestas
+
+        when {
+
+            uiState.cargando -> {
                 Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(210.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MesaGoRed.copy(alpha = 0.12f))
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+                    contentAlignment =
+                        Alignment.Center
                 ) {
-                    val img = imagenDetalleDePlato(plato.nombre)
-                    if (img != null) {
-                        Image(
-                            painter = painterResource(img),
-                            contentDescription = plato.nombre,
-                            contentScale = ContentScale.Crop,
-                            colorFilter = if (plato.agotado)
-                                ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-                            else null,
-                            modifier = Modifier.fillMaxSize()
+                    Column(
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary
                         )
-                    } else {
-                        Text("🍽", fontSize = 72.sp, modifier = Modifier.align(Alignment.Center))
+
+                        Spacer(
+                            modifier =
+                                Modifier.height(10.dp)
+                        )
+
+                        Text(
+                            text =
+                                "Cargando información del plato...",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+            }
+
+            uiState.error != null -> {
+                Box(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment =
+                        Alignment.Center
+                ) {
+                    Card(
+                        modifier =
+                            Modifier.fillMaxWidth(),
+                        shape =
+                            RoundedCornerShape(18.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            )
+                    ) {
+                        Column(
+                            modifier =
+                                Modifier.padding(20.dp),
+                            horizontalAlignment =
+                                Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector =
+                                    Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier =
+                                    Modifier.size(36.dp)
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(8.dp)
+                            )
+
+                            Text(
+                                text =
+                                    "No se pudo mostrar el plato",
+                                fontWeight =
+                                    FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(4.dp)
+                            )
+
+                            Text(
+                                text =
+                                    uiState.error
+                                        ?: "No encontramos la información solicitada.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(14.dp)
+                            )
+
+                            Button(
+                                onClick = onVolver,
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary
+                                    )
+                            ) {
+                                Text(
+                                    text = "Volver al menú",
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            uiState.dish != null -> {
+
+                val dish = uiState.dish!!
+                val tasty = uiState.tasty
+
+                Column(
+                    modifier = Modifier
+                        .padding(padding)
+                        .verticalScroll(
+                            rememberScrollState()
+                        )
+                        .padding(
+                            horizontal = 16.dp
+                        ),
+                    verticalArrangement =
+                        Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .clip(
+                                RoundedCornerShape(20.dp)
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(
+                                    alpha = 0.12f
+                                )
+                            )
+                    ) {
+
+                        val imagen =
+                            imagenDetalleDePlato(
+                                dish.nombre
+                            )
+
+                        if (imagen != null) {
+
+                            Image(
+                                painter =
+                                    painterResource(
+                                        imagen
+                                    ),
+                                contentDescription =
+                                    dish.nombre,
+                                contentScale =
+                                    ContentScale.Crop,
+                                colorFilter =
+                                    if (!dish.disponible) {
+                                        ColorFilter.colorMatrix(
+                                            ColorMatrix().apply {
+                                                setToSaturation(0f)
+                                            }
+                                        )
+                                    } else {
+                                        null
+                                    },
+                                modifier =
+                                    Modifier.fillMaxSize()
+                            )
+
+                        } else {
+
+                            Text(
+                                text = "🍽",
+                                fontSize = 72.sp,
+                                modifier =
+                                    Modifier.align(
+                                        Alignment.Center
+                                    )
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .align(
+                                    Alignment.TopStart
+                                )
+                                .padding(10.dp)
+                                .clip(
+                                    RoundedCornerShape(50)
+                                )
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(
+                                    horizontal = 10.dp,
+                                    vertical = 5.dp
+                                ),
+                            verticalAlignment =
+                                Alignment.CenterVertically
+                        ) {
+
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.width(6.dp)
+                            )
+
+                            Text(
+                                text =
+                                    if (tasty != null) {
+                                        "${tasty.nombre} · ${tasty.ubicacion}"
+                                    } else {
+                                        "Tasty ULEAM"
+                                    },
+                                fontSize = 11.sp,
+                                fontWeight =
+                                    FontWeight.Medium
+                            )
+                        }
+
+                        Text(
+                            text = "Menú del día",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight =
+                                FontWeight.Medium,
+                            modifier = Modifier
+                                .align(
+                                    Alignment.BottomStart
+                                )
+                                .padding(10.dp)
+                                .clip(
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .background(
+                                    Color.Black.copy(
+                                        alpha = 0.6f
+                                    )
+                                )
+                                .padding(
+                                    horizontal = 8.dp,
+                                    vertical = 3.dp
+                                )
+                        )
                     }
 
-                    Row(
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(MesaGoWhite)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Card(
+                        modifier =
+                            Modifier.fillMaxWidth(),
+                        shape =
+                            RoundedCornerShape(18.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.surface
+                            ),
+                        elevation =
+                            CardDefaults.cardElevation(
+                                1.dp
+                            )
                     ) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(MesaGoRed))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            "${tasty?.nombre ?: "Tasty"} · ${tasty?.ubicacion ?: ""}".trim(' ', '·'),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+
+                        Column(
+                            modifier =
+                                Modifier.padding(16.dp)
+                        ) {
+
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Text(
+                                    text = dish.nombre,
+                                    fontSize = 24.sp,
+                                    fontWeight =
+                                        FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier =
+                                        Modifier.weight(1f)
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(8.dp)
+                                )
+
+                                Text(
+                                    text =
+                                        "$%.2f".format(
+                                            dish.precio
+                                        ),
+                                    fontSize = 24.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight =
+                                        FontWeight.Bold
+                                )
+                            }
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(8.dp)
+                            )
+
+                            Text(
+                                text = dish.descripcion,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(14.dp)
+                            )
+
+                            HorizontalDivider(
+                                color =
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(14.dp)
+                            )
+
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Icon(
+                                    imageVector =
+                                        if (dish.disponible) {
+                                            Icons.Default.CheckCircle
+                                        } else {
+                                            Icons.Default.Warning
+                                        },
+                                    contentDescription = null,
+                                    tint =
+                                        if (dish.disponible) {
+                                            MaterialTheme.colorScheme.onTertiaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                    modifier =
+                                        Modifier.size(26.dp)
+                                )
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(10.dp)
+                                )
+
+                                Column(
+                                    modifier =
+                                        Modifier.weight(1f)
+                                ) {
+
+                                    Text(
+                                        text =
+                                            if (dish.disponible) {
+                                                "Disponible hoy"
+                                            } else {
+                                                "No disponible hoy"
+                                            },
+                                        fontWeight =
+                                            FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        color =
+                                            if (dish.disponible) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                MaterialTheme.colorScheme.primary
+                                            }
+                                    )
+
+                                    Text(
+                                        text =
+                                            if (dish.disponible) {
+                                                "Disponible durante el horario de atención o hasta agotar stock"
+                                            } else {
+                                                "Stock agotado por hoy"
+                                            },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 11.sp
+                                    )
+                                }
+
+                                if (dish.disponible) {
+
+                                    Text(
+                                        text = "En barra",
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        fontSize = 11.sp,
+                                        fontWeight =
+                                            FontWeight.Medium,
+                                        modifier =
+                                            Modifier
+                                                .clip(
+                                                    RoundedCornerShape(
+                                                        6.dp
+                                                    )
+                                                )
+                                                .background(
+                                                    MaterialTheme.colorScheme.tertiaryContainer
+                                                )
+                                                .padding(
+                                                    horizontal = 8.dp,
+                                                    vertical = 3.dp
+                                                )
+                                    )
+                                }
+                            }
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(14.dp)
+                            )
+
+                            FlowRow(
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(
+                                        8.dp
+                                    ),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(
+                                        8.dp
+                                    )
+                            ) {
+
+                                listOf(
+                                    "✓ Preparación del día",
+                                    "Información del menú",
+                                    "Consulta de disponibilidad"
+                                ).forEach {
+                                    Etiqueta(
+                                        texto = it
+                                    )
+                                }
+                            }
+                        }
                     }
-                    Text(
-                        plato.categoria,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.6f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+
+                    if (tasty != null) {
+
+                        Card(
+                            modifier =
+                                Modifier.fillMaxWidth(),
+                            shape =
+                                RoundedCornerShape(
+                                    18.dp
+                                ),
+                            colors =
+                                CardDefaults.cardColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surface
+                                ),
+                            elevation =
+                                CardDefaults.cardElevation(
+                                    1.dp
+                                )
+                        ) {
+
+                            Row(
+                                modifier =
+                                    Modifier.padding(14.dp),
+                                verticalAlignment =
+                                    Alignment.CenterVertically
+                            ) {
+
+                                Column(
+                                    modifier =
+                                        Modifier.weight(1f)
+                                ) {
+
+                                    Text(
+                                        text =
+                                            tasty.nombre.uppercase(),
+                                        fontWeight =
+                                            FontWeight.Bold,
+                                        fontSize = 13.sp
+                                    )
+
+                                    Text(
+                                        text =
+                                            tasty.ubicacion,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp
+                                    )
+
+                                    Spacer(
+                                        modifier =
+                                            Modifier.height(2.dp)
+                                    )
+
+                                    Text(
+                                        text =
+                                            tasty.horario,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 11.sp
+                                    )
+                                }
+
+                                Text(
+                                    text = "ULEAM",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 10.sp,
+                                    fontWeight =
+                                        FontWeight.Bold,
+                                    modifier =
+                                        Modifier
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    6.dp
+                                                )
+                                            )
+                                            .background(
+                                                MaterialTheme.colorScheme.primary.copy(
+                                                    alpha = 0.1f
+                                                )
+                                            )
+                                            .padding(
+                                                horizontal = 8.dp,
+                                                vertical = 3.dp
+                                            )
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(
+                        modifier =
+                            Modifier.height(4.dp)
                     )
                 }
+            }
 
-                // Tarjeta principal
-                Card(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-                    elevation = CardDefaults.cardElevation(1.dp)
+            else -> {
+
+                Box(
+                    modifier = Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+                    contentAlignment =
+                        Alignment.Center
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                plato.nombre,
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                "\$%.2f".format(plato.precio),
-                                fontSize = 24.sp,
-                                color = MesaGoRed,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(plato.descripcion, color = MesaGoGray, fontSize = 14.sp, lineHeight = 21.sp)
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = Color(0xFFEDEAE7))
-                        Spacer(Modifier.height(14.dp))
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (plato.agotado) Icons.Filled.Warning else Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = if (plato.agotado) MesaGoRed else Verde,
-                                modifier = Modifier.size(26.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    if (plato.agotado) "No disponible hoy" else "Disponible hoy",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = if (plato.agotado) MesaGoRed else MesaGoBlack
-                                )
-                                Text(
-                                    if (plato.agotado) "Stock agotado por hoy"
-                                    else "Servido de 11:30 a 15:00 o hasta agotar stock",
-                                    color = MesaGoGray,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            if (!plato.agotado) {
-                                Text(
-                                    "En barra",
-                                    color = Verde,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(VerdeSuave)
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(14.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("✓ Ingredientes frescos", "Cocción diaria", "Opción saludable")
-                                .forEach { Etiqueta(it) }
-                        }
-                    }
+                    Text(
+                        text =
+                            "No se encontró el plato solicitado",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-
-                // Tarjeta del Tasty
-                if (tasty != null) {
-                    Card(
-                        Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-                        elevation = CardDefaults.cardElevation(1.dp)
-                    ) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    tasty.nombre.uppercase(),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
-                                Text(tasty.ubicacion, color = MesaGoGray, fontSize = 12.sp)
-                            }
-                            Text(
-                                "ULEAM",
-                                color = MesaGoRed,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MesaGoRed.copy(alpha = 0.1f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
             }
         }
     }
 }
 
 @Composable
-private fun Etiqueta(texto: String) {
-    Text(
-        texto,
-        fontSize = 11.sp,
-        color = MesaGoBlack,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFFF1EFED))
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-    )
-}
+private fun Etiqueta(
+    texto: String
+) {
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewDetallePlato() {
-    MaterialTheme { DetallePlatoScreen() }
+    Text(
+        text = texto,
+        fontSize = 11.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .clip(
+                RoundedCornerShape(8.dp)
+            )
+            .background(
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            )
+            .padding(
+                horizontal = 10.dp,
+                vertical = 5.dp
+            )
+    )
 }

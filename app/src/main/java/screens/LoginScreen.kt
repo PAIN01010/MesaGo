@@ -12,22 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -37,177 +32,252 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.mesago.R
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import com.example.mesago.data.model.UserRole
+import com.example.mesago.ui.viewmodel.LoginEvent
+import com.example.mesago.ui.viewmodel.LoginViewModel
 
 @Composable
 fun LoginScreen(
     onRegisterClick: () -> Unit,
-    onLoginClick: () -> Unit = {}
+    onStudentLoginSuccess: () -> Unit,
+    onManagerLoginSuccess: () -> Unit,
+    viewModel: LoginViewModel = hiltViewModel()
 ) {
 
-    var correo by rememberSaveable { mutableStateOf("") }
-    var contrasena by rememberSaveable { mutableStateOf("") }
-    var mostrarContrasena by rememberSaveable { mutableStateOf(false) }
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+
+            when (event) {
+
+                is LoginEvent.LoginSuccess -> {
+
+                    when (event.user.rol) {
+
+                        UserRole.STUDENT -> {
+                            onStudentLoginSuccess()
+                        }
+
+                        UserRole.MANAGER -> {
+                            onManagerLoginSuccess()
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MesaGoWhite)
+            .background(MaterialTheme.colorScheme.surface)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(
+            modifier = Modifier.height(32.dp)
+        )
 
         Image(
-            painter = painterResource(id = R.drawable.mesago_logo),
+            painter = painterResource(
+                id = R.drawable.mesago_logo
+            ),
             contentDescription = "Logo MesaGo",
             modifier = Modifier.size(160.dp)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         Text(
             text = "Iniciar sesión",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = MesaGoBlack
+            color = MaterialTheme.colorScheme.onSurface
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
 
         OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it },
+            value = uiState.correo,
+            onValueChange = {
+                viewModel.onCorreoChange(it)
+            },
             label = {
                 Text("Correo institucional")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(
+            modifier = Modifier.height(14.dp)
+        )
 
         OutlinedTextField(
-            value = contrasena,
-            onValueChange = { contrasena = it },
+            value = uiState.contrasena,
+            onValueChange = {
+                viewModel.onContrasenaChange(it)
+            },
             label = {
                 Text("Contraseña")
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = if (mostrarContrasena) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
+            visualTransformation =
+                if (uiState.mostrarContrasena) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
             trailingIcon = {
-                IconButton(
+                TextButton(
                     onClick = {
-                        mostrarContrasena = !mostrarContrasena
+                        viewModel.onMostrarContrasenaChange()
                     }
                 ) {
-                    Icon(
-                        imageVector = if (mostrarContrasena) {
-                            Icons.Default.VisibilityOff
-                        } else {
-                            Icons.Default.Visibility
-                        },
-                        contentDescription = if (mostrarContrasena) {
-                            "Ocultar contraseña"
-                        } else {
-                            "Mostrar contraseña"
-                        },
-                        tint = MesaGoGray
+                    Text(
+                        text =
+                            if (uiState.mostrarContrasena) {
+                                "Ocultar"
+                            } else {
+                                "Ver"
+                            },
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = MesaGoBlack,
-                unfocusedTextColor = MesaGoBlack,
-                focusedLabelColor = MesaGoRed,
-                unfocusedLabelColor = MesaGoGray,
-                cursorColor = MesaGoRed,
-                focusedBorderColor = MesaGoRed,
-                unfocusedBorderColor = MesaGoGray
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedLabelColor = MaterialTheme.colorScheme.primary,
+                unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(
+            modifier = Modifier.height(10.dp)
+        )
 
         Text(
             text = "¿Olvidaste tu contraseña?",
-            color = MesaGoRed,
+            color = MaterialTheme.colorScheme.primary,
             fontSize = 14.sp,
             modifier = Modifier
                 .align(Alignment.End)
                 .clickable { }
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        if (uiState.error != null) {
+
+            Spacer(
+                modifier = Modifier.height(12.dp)
+            )
+
+            Text(
+                text = uiState.error ?: "",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(20.dp)
+        )
 
         Button(
-            onClick = { onLoginClick() },
+            onClick = {
+                viewModel.login()
+            },
+            enabled = !uiState.cargando,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MesaGoRed
+                containerColor = MaterialTheme.colorScheme.primary
             )
         ) {
-            Text(
-                text = "Iniciar sesión",
-                color = MesaGoWhite,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+
+            if (uiState.cargando) {
+
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    strokeWidth = 2.dp
+                )
+
+            } else {
+
+                Text(
+                    text = "Iniciar sesión",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(
+            modifier = Modifier.height(18.dp)
+        )
 
         Text(
             text = "o",
-            color = MesaGoGray,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         TextButton(
-            onClick = onLoginClick
+            onClick = { }
         ) {
             Text(
                 text = "Continuar con Google (ULEAM)",
-                color = MesaGoBlack
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
 
         Text(
             text = "¿No tienes cuenta? Regístrate",
             fontSize = 14.sp,
-            color = MesaGoRed,
+            color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
             modifier = Modifier.clickable {
                 onRegisterClick()
             }
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
     }
 }

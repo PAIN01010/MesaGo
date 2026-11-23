@@ -25,240 +25,660 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mesago.model.Tasty
-import com.example.mesago.model.tastysDemo
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mesago.data.model.Tasty
+import com.example.mesago.ui.viewmodel.HomeViewModel
 
-private val VerdeAbierto = Color(0xFF2E7D32)
-private val FondoVerde = Color(0xFFE6F4EA)
 
-// Pantalla principal del estudiante (prototipo: "Tasty Food disponibles").
-// onTasty recibe la posición del Tasty en la lista (luego será el id de Room).
 @Composable
 fun HomeScreen(
     onTasty: (Int) -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
-    var busqueda by rememberSaveable { mutableStateOf("") }
-    val visibles = tastysDemo.withIndex().filter {
-        it.value.nombre.contains(busqueda, ignoreCase = true) ||
-                it.value.ubicacion.contains(busqueda, ignoreCase = true)
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val tastys by viewModel.tastys.collectAsStateWithLifecycle()
+
+    val visibles = tastys.withIndex().filter { item ->
+
+        item.value.nombre.contains(
+            uiState.busqueda,
+            ignoreCase = true
+        ) ||
+                item.value.ubicacion.contains(
+                    uiState.busqueda,
+                    ignoreCase = true
+                )
     }
-    val activos = tastysDemo.count { it.abierto }
+
+    val activos = tastys.count {
+        it.abierto
+    }
 
     Scaffold(
-        containerColor = MesaGoWhite,
+        containerColor = MaterialTheme.colorScheme.surface,
+
         topBar = {
+
             TopAppBar(
+
                 navigationIcon = {
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(Icons.Default.Menu, contentDescription = "Configuración", tint = MesaGoBlack)
+
+                    IconButton(
+                        onClick = onSettingsClick
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Menu,
+                            contentDescription = "Abrir configuración",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 },
+
                 title = {
+
                     Column {
-                        Text("MesaGo", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MesaGoBlack)
-                        Text("ULEAM · Inicio", fontSize = 12.sp, color = MesaGoGray)
+
+                        Text(
+                            text = "MesaGo",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        Text(
+                            text = "ULEAM · Inicio",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
+
                 actions = {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = MesaGoBlack)
+
+                    IconButton(
+                        onClick = {
+                            viewModel.refrescarTastys()
+                        }
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Actualizar puntos Tasty",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
                     }
+
+                    IconButton(
+                        onClick = { }
+                    ) {
+
+                        Icon(
+                            imageVector = Icons.Default.Notifications,
+                            contentDescription = "Notificaciones",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
                     IconButton(
                         onClick = onProfileClick,
-                        modifier = Modifier.padding(end = 4.dp)
+                        modifier = Modifier.padding(
+                            end = 4.dp
+                        )
                     ) {
+
                         Box(
-                            Modifier
+                            modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MesaGoRed.copy(alpha = 0.12f)),
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = 0.12f
+                                    )
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Person, contentDescription = "Perfil", tint = MesaGoRed)
+
+                            Icon(
+                                imageVector = Icons.Default.Person,
+                                contentDescription = "Perfil del usuario",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MesaGoWhite)
+
+                colors =
+                    TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
             )
         }
     ) { padding ->
+
         LazyColumn(
-            Modifier.padding(padding),
+            modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement =
+                Arrangement.spacedBy(14.dp)
         ) {
+
             item {
+
                 OutlinedTextField(
-                    value = busqueda,
-                    onValueChange = { busqueda = it },
-                    placeholder = { Text("Buscar Tasty por facultad o edificio...", fontSize = 14.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MesaGoGray) },
+                    value = uiState.busqueda,
+
+                    onValueChange = {
+                        viewModel.onBusquedaChange(it)
+                    },
+
+                    placeholder = {
+
+                        Text(
+                            text = "Buscar Tasty por facultad o edificio...",
+                            fontSize = 14.sp
+                        )
+                    },
+
+                    leadingIcon = {
+
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Buscar Tasty",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+
                     singleLine = true,
+
                     shape = RoundedCornerShape(28.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = MesaGoBlack,
-                        unfocusedTextColor = MesaGoBlack,
-                        cursorColor = MesaGoRed,
-                        focusedBorderColor = MesaGoRed,
-                        unfocusedBorderColor = MesaGoGray.copy(alpha = 0.5f)
-                    ),
+
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            cursorColor = MaterialTheme.colorScheme.primary,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor =
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = 0.5f
+                                )
+                        ),
+
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            item {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Tasty Food disponibles",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MesaGoBlack,
-                            modifier = Modifier.weight(1f)
+
+            if (uiState.cargando) {
+
+                item {
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        horizontalAlignment =
+                            Alignment.CenterHorizontally
+                    ) {
+
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 3.dp
                         )
+
+                        Spacer(
+                            modifier = Modifier.height(8.dp)
+                        )
+
                         Text(
-                            "● $activos activos",
-                            color = VerdeAbierto,
-                            fontSize = 12.sp,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(FondoVerde)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                            text = "Actualizando puntos Tasty...",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
+                }
+            }
+
+            if (uiState.error != null) {
+
+                item {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha = 0.08f
+                                    )
+                            )
+                    ) {
+
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+
+                            Text(
+                                text = "No se pudieron cargar los puntos Tasty",
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(4.dp)
+                            )
+
+                            Text(
+                                text =
+                                    uiState.error
+                                        ?: "Inténtalo nuevamente.",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 13.sp
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(10.dp)
+                            )
+
+                            Button(
+                                onClick = {
+                                    viewModel.refrescarTastys()
+                                },
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor =
+                                            MaterialTheme.colorScheme.primary
+                                    )
+                            ) {
+
+                                Text(
+                                    text = "Reintentar",
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+
+                Column {
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
+
+                        Text(
+                            text = "Tasty Food disponibles",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Text(
+                            text = "● $activos activos",
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            fontSize = 12.sp,
+                            modifier = Modifier
+                                .clip(
+                                    RoundedCornerShape(50)
+                                )
+                                .background(MaterialTheme.colorScheme.tertiaryContainer)
+                                .padding(
+                                    horizontal = 10.dp,
+                                    vertical = 4.dp
+                                )
+                        )
+                    }
+
+                    Spacer(
+                        modifier = Modifier.height(4.dp)
+                    )
+
                     Text(
-                        "Consulta el menú del día disponible en cada cafetería universitaria.",
-                        color = MesaGoGray,
+                        text =
+                            "Consulta el menú del día disponible en cada cafetería universitaria.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
                 }
             }
-            items(visibles) { item ->
-                TastyCard(item.value, onVerMenu = { onTasty(item.index) })
+
+            if (
+                visibles.isEmpty() &&
+                !uiState.cargando &&
+                uiState.error == null
+            ) {
+
+                item {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                        alpha = 0.08f
+                                    )
+                            )
+                    ) {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment =
+                                Alignment.CenterHorizontally
+                        ) {
+
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(32.dp)
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(8.dp)
+                            )
+
+                            Text(
+                                text = "No encontramos puntos Tasty",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+
+                            Spacer(
+                                modifier = Modifier.height(4.dp)
+                            )
+
+                            Text(
+                                text =
+                                    if (uiState.busqueda.isBlank()) {
+                                        "No hay puntos Tasty disponibles en este momento."
+                                    } else {
+                                        "Prueba buscando por otro nombre, facultad o edificio."
+                                    },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+            } else {
+
+                items(visibles) { item ->
+
+                    TastyCard(
+                        tasty = item.value,
+                        onVerMenu = {
+                            onTasty(item.index)
+                        }
+                    )
+                }
             }
-            item { AvisoHorario() }
+
+            item {
+                AvisoHorario()
+            }
         }
     }
 }
 
 @Composable
-private fun TastyCard(tasty: Tasty, onVerMenu: () -> Unit) {
+private fun TastyCard(
+    tasty: Tasty,
+    onVerMenu: () -> Unit
+) {
+
     Card(
-        Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MesaGoWhite),
-        elevation = CardDefaults.cardElevation(3.dp)
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+        elevation =
+            CardDefaults.cardElevation(3.dp)
     ) {
-        Column(Modifier.padding(14.dp)) {
+
+        Column(
+            modifier = Modifier.padding(14.dp)
+        ) {
+
             Row {
-                // Espacio de la foto: luego se reemplaza por Image(painterResource(...))
+
                 Box(
-                    Modifier
+                    modifier = Modifier
                         .size(84.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MesaGoGray.copy(alpha = 0.25f))
+                        .clip(
+                            RoundedCornerShape(10.dp)
+                        )
+                        .background(
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.25f
+                            )
+                        )
                 ) {
-                    Text("🍴", fontSize = 28.sp, modifier = Modifier.align(Alignment.Center))
+
                     Text(
-                        tasty.sigla,
-                        color = MesaGoWhite,
+                        text = "🍴",
+                        fontSize = 28.sp,
+                        modifier =
+                            Modifier.align(
+                                Alignment.Center
+                            )
+                    )
+
+                    Text(
+                        text = tasty.sigla,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .align(Alignment.TopStart)
+                            .align(
+                                Alignment.TopStart
+                            )
                             .padding(4.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(MesaGoRed)
-                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                            .clip(
+                                RoundedCornerShape(4.dp)
+                            )
+                            .background(MaterialTheme.colorScheme.primary)
+                            .padding(
+                                horizontal = 5.dp,
+                                vertical = 2.dp
+                            )
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+
+                Spacer(
+                    modifier = Modifier.width(12.dp)
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
+
                         Text(
-                            tasty.nombre,
+                            text = tasty.nombre,
                             fontWeight = FontWeight.Bold,
                             fontSize = 17.sp,
-                            color = MesaGoBlack,
-                            modifier = Modifier.weight(1f)
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier =
+                                Modifier.weight(1f)
                         )
+
                         Text(
-                            if (tasty.abierto) "Abierto" else "Cerrado",
-                            color = if (tasty.abierto) VerdeAbierto else MesaGoRed,
+                            text =
+                                if (tasty.abierto) {
+                                    "Abierto"
+                                } else {
+                                    "Cerrado"
+                                },
+                            color =
+                                if (tasty.abierto) {
+                                    MaterialTheme.colorScheme.onTertiaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight =
+                                FontWeight.SemiBold,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (tasty.abierto) FondoVerde else MesaGoRed.copy(alpha = 0.12f))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .clip(
+                                    RoundedCornerShape(50)
+                                )
+                                .background(
+                                    if (tasty.abierto) {
+                                        MaterialTheme.colorScheme.tertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(
+                                            alpha = 0.12f
+                                        )
+                                    }
+                                )
+                                .padding(
+                                    horizontal = 8.dp,
+                                    vertical = 3.dp
+                                )
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.Top) {
+
+                    Spacer(
+                        modifier = Modifier.height(4.dp)
+                    )
+
+                    Row(
+                        verticalAlignment =
+                            Alignment.Top
+                    ) {
+
                         Icon(
-                            Icons.Default.LocationOn, null,
-                            tint = MesaGoRed,
-                            modifier = Modifier.size(15.dp)
+                            imageVector =
+                                Icons.Default.LocationOn,
+                            contentDescription =
+                                "Ubicación",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier =
+                                Modifier.size(15.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text(tasty.ubicacion, color = MesaGoGray, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+                        Spacer(
+                            modifier = Modifier.width(4.dp)
+                        )
+
+                        Text(
+                            text = tasty.ubicacion,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                            maxLines = 2,
+                            overflow =
+                                TextOverflow.Ellipsis
+                        )
                     }
-                    Spacer(Modifier.height(2.dp))
-                    Text("🕒 ${tasty.horario}", color = MesaGoGray, fontSize = 13.sp)
+
+                    Spacer(
+                        modifier = Modifier.height(2.dp)
+                    )
+
+                    Text(
+                        text = "🕒 ${tasty.horario}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+
+            Spacer(
+                modifier = Modifier.height(10.dp)
+            )
+
+            Row(
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
                 Text(
-                    "🍴 ${tasty.descripcion}",
-                    color = MesaGoGray,
+                    text =
+                        "🍴 ${tasty.descripcion}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 8.dp)
                 )
+
                 Button(
                     onClick = onVerMenu,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MesaGoRed)
+                    shape =
+                        RoundedCornerShape(24.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.primary
+                        )
                 ) {
-                    Text("Ver menú", color = MesaGoWhite, fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MesaGoWhite)
+
+                    Text(
+                        text = "Ver menú",
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        fontWeight =
+                            FontWeight.SemiBold
+                    )
+
+                    Icon(
+                        imageVector =
+                            Icons.AutoMirrored
+                                .Filled
+                                .KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             }
         }
@@ -267,28 +687,51 @@ private fun TastyCard(tasty: Tasty, onVerMenu: () -> Unit) {
 
 @Composable
 private fun AvisoHorario() {
+
     Card(
-        Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MesaGoGray.copy(alpha = 0.1f))
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                        alpha = 0.1f
+                    )
+            )
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Info, contentDescription = null, tint = MesaGoRed)
-            Spacer(Modifier.width(12.dp))
+
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment =
+                Alignment.CenterVertically
+        ) {
+
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = "Información",
+                tint = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(
+                modifier = Modifier.width(12.dp)
+            )
+
             Column {
-                Text("Horario de servicio ULEAM", fontWeight = FontWeight.Bold, color = MesaGoBlack, fontSize = 14.sp)
+
                 Text(
-                    "Los menús se actualizan a diario a las 07:00. Acércate directamente a tu punto asignado.",
-                    color = MesaGoGray,
+                    text = "Horario de servicio ULEAM",
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp
+                )
+
+                Text(
+                    text =
+                        "Los menús se actualizan a diario a las 07:00. Acércate directamente a tu punto asignado.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewHome() {
-    MaterialTheme { HomeScreen() }
 }

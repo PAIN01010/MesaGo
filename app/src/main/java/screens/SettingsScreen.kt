@@ -36,11 +36,11 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -50,66 +50,58 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mesago.ui.theme.MesaGoBlack
-import com.example.mesago.ui.theme.MesaGoGray
-import com.example.mesago.ui.theme.MesaGoRed
-import com.example.mesago.ui.theme.MesaGoWhite
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.mesago.data.model.UserRole
+import com.example.mesago.ui.viewmodel.SettingsEvent
+import com.example.mesago.ui.viewmodel.SettingsViewModel
 
-private val RosaSuave = Color(0xFFFCE4EC)
 
 @Composable
 fun SettingsScreen(
     isManager: Boolean = false,
     onBack: () -> Unit = {},
     onLogout: () -> Unit = {},
-
-    // Se conserva para no romper AppNavigation.
-    // Por ahora no se muestra la opción de cambiar de rol.
     onChangeRole: () -> Unit = {},
-
     onTermsClick: () -> Unit = {},
     onAboutClick: () -> Unit = {},
     onHomeTab: () -> Unit = {},
     onTastyTab: () -> Unit = {},
-    onProfileTab: () -> Unit = {}
+    onProfileTab: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
 
-    var modoOscuro by rememberSaveable {
-        mutableStateOf(false)
-    }
+    val uiState by
+    viewModel.uiState.collectAsStateWithLifecycle()
 
-    var mantenerSesion by rememberSaveable {
-        mutableStateOf(true)
-    }
+    LaunchedEffect(Unit) {
 
-    var notificaciones by rememberSaveable {
-        mutableStateOf(true)
-    }
+        viewModel.events.collect { event ->
 
-    var navIndex by rememberSaveable {
-        mutableIntStateOf(2)
+            when (event) {
+
+                SettingsEvent.LogoutSuccess -> {
+                    onLogout()
+                }
+            }
+        }
     }
 
     Scaffold(
-
-        // Fondo blanco para mantener la identidad visual de MesaGo.
-        containerColor = MesaGoWhite,
+        containerColor = MaterialTheme.colorScheme.surface,
 
         topBar = {
 
@@ -122,9 +114,12 @@ fun SettingsScreen(
                     ) {
 
                         Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = "Menú",
-                            tint = MesaGoBlack
+                            imageVector =
+                                Icons.Default.Menu,
+                            contentDescription =
+                                "Menú",
+                            tint =
+                                MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -135,19 +130,27 @@ fun SettingsScreen(
 
                         Text(
                             text = "MesaGo",
-                            fontWeight = FontWeight.Bold,
+                            fontWeight =
+                                FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = MesaGoRed
+                            color =
+                                MaterialTheme.colorScheme.primary
                         )
 
                         Text(
-                            text = if (isManager) {
-                                "ULEAM · Encargado"
-                            } else {
-                                "ULEAM · Estudiante"
-                            },
-                            fontSize = 12.sp,
-                            color = MesaGoGray
+                            text =
+                                if (
+                                    uiState.usuario?.rol ==
+                                    UserRole.MANAGER
+                                ) {
+                                    "ULEAM · Encargado"
+                                } else {
+                                    "ULEAM · Estudiante"
+                                },
+                            fontSize =
+                                12.sp,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -159,82 +162,95 @@ fun SettingsScreen(
                     ) {
 
                         Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = "Notificaciones",
-                            tint = MesaGoBlack
+                            imageVector =
+                                Icons.Default.Notifications,
+                            contentDescription =
+                                "Notificaciones",
+                            tint =
+                                MaterialTheme.colorScheme.onSurface
                         )
                     }
 
                     Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(
-                                MesaGoRed.copy(alpha = 0.12f)
-                            ),
-                        contentAlignment = Alignment.Center
+                        modifier =
+                            Modifier
+                                .padding(
+                                    end = 12.dp
+                                )
+                                .size(
+                                    36.dp
+                                )
+                                .clip(
+                                    CircleShape
+                                )
+                                .background(
+                                    MaterialTheme.colorScheme.primary.copy(
+                                        alpha =
+                                            0.12f
+                                    )
+                                ),
+                        contentAlignment =
+                            Alignment.Center
                     ) {
 
                         Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "Perfil",
-                            tint = MesaGoRed
+                            imageVector =
+                                Icons.Default.Person,
+                            contentDescription =
+                                "Perfil",
+                            tint =
+                                MaterialTheme.colorScheme.primary
                         )
                     }
                 },
 
                 colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MesaGoWhite
-                    )
+                    TopAppBarDefaults
+                        .topAppBarColors(
+                            containerColor =
+                                MaterialTheme.colorScheme.surface
+                        )
             )
         },
 
         bottomBar = {
 
             NavigationBar(
-                containerColor = MesaGoWhite
+                containerColor =
+                    MaterialTheme.colorScheme.surface
             ) {
 
                 if (isManager) {
 
-                    // Navegación del encargado
                     NavigationBarItem(
-                        selected = navIndex == 0,
-
-                        onClick = {
-                            navIndex = 0
-                            onHomeTab()
-                        },
-
+                        selected = false,
+                        onClick = onHomeTab,
                         icon = {
+
                             Icon(
                                 imageVector =
                                     Icons.Default.Restaurant,
-                                contentDescription = "Menú"
+                                contentDescription =
+                                    "Menú"
                             )
                         },
-
                         label = {
+
                             Text(
                                 text = "Menú",
-                                fontSize = 11.sp
+                                fontSize =
+                                    11.sp
                             )
                         },
-
-                        colors = navColors()
+                        colors =
+                            navColors()
                     )
 
                     NavigationBarItem(
-                        selected = navIndex == 1,
-
-                        onClick = {
-                            navIndex = 1
-                            onTastyTab()
-                        },
-
+                        selected = false,
+                        onClick = onTastyTab,
                         icon = {
+
                             Icon(
                                 imageVector =
                                     Icons.Default.BarChart,
@@ -242,127 +258,132 @@ fun SettingsScreen(
                                     "Estadísticas"
                             )
                         },
-
                         label = {
+
                             Text(
-                                text = "Estadísticas",
-                                fontSize = 11.sp
+                                text =
+                                    "Estadísticas",
+                                fontSize =
+                                    11.sp
                             )
                         },
-
-                        colors = navColors()
+                        colors =
+                            navColors()
                     )
 
                 } else {
 
-                    // Navegación del estudiante
                     NavigationBarItem(
-                        selected = navIndex == 0,
-
-                        onClick = {
-                            navIndex = 0
-                            onHomeTab()
-                        },
-
+                        selected = false,
+                        onClick = onHomeTab,
                         icon = {
+
                             Icon(
                                 imageVector =
                                     Icons.Default.Home,
-                                contentDescription = "Inicio"
+                                contentDescription =
+                                    "Inicio"
                             )
                         },
-
                         label = {
+
                             Text(
                                 text = "Inicio",
-                                fontSize = 11.sp
+                                fontSize =
+                                    11.sp
                             )
                         },
-
-                        colors = navColors()
+                        colors =
+                            navColors()
                     )
 
                     NavigationBarItem(
-                        selected = navIndex == 1,
-
-                        onClick = {
-                            navIndex = 1
-                            onTastyTab()
-                        },
-
+                        selected = false,
+                        onClick = onTastyTab,
                         icon = {
+
                             Icon(
                                 imageVector =
                                     Icons.Default.Restaurant,
-                                contentDescription = "Tasty"
+                                contentDescription =
+                                    "Tasty"
                             )
                         },
-
                         label = {
+
                             Text(
                                 text = "Tasty",
-                                fontSize = 11.sp
+                                fontSize =
+                                    11.sp
                             )
                         },
-
-                        colors = navColors()
+                        colors =
+                            navColors()
                     )
                 }
 
                 NavigationBarItem(
-                    selected = navIndex == 2,
-
-                    onClick = {
-                        navIndex = 2
-                        onProfileTab()
-                    },
-
+                    selected = true,
+                    onClick = onProfileTab,
                     icon = {
+
                         Icon(
                             imageVector =
                                 Icons.Default.Person,
-                            contentDescription = "Perfil"
+                            contentDescription =
+                                "Perfil"
                         )
                     },
-
                     label = {
+
                         Text(
                             text = "Perfil",
-                            fontSize = 11.sp
+                            fontSize =
+                                11.sp
                         )
                     },
-
-                    colors = navColors()
+                    colors =
+                        navColors()
                 )
             }
         }
-
     ) { padding ->
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MesaGoWhite)
-                .padding(padding),
-
-            contentAlignment = Alignment.TopCenter
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        MaterialTheme.colorScheme.surface
+                    )
+                    .padding(
+                        padding
+                    ),
+            contentAlignment =
+                Alignment.TopCenter
         ) {
 
             Column(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(
-                        rememberScrollState()
-                    )
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    )
+                modifier =
+                    Modifier
+                        .widthIn(
+                            max = 640.dp
+                        )
+                        .fillMaxWidth()
+                        .verticalScroll(
+                            rememberScrollState()
+                        )
+                        .padding(
+                            horizontal =
+                                16.dp,
+                            vertical =
+                                8.dp
+                        )
             ) {
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                        Modifier.fillMaxWidth(),
                     verticalAlignment =
                         Alignment.CenterVertically
                 ) {
@@ -373,101 +394,151 @@ fun SettingsScreen(
 
                         Icon(
                             imageVector =
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Volver",
-                            tint = MesaGoBlack
+                                Icons.AutoMirrored
+                                    .Filled.ArrowBack,
+                            contentDescription =
+                                "Volver",
+                            tint =
+                                MaterialTheme.colorScheme.onSurface
                         )
                     }
 
                     Column(
-                        modifier = Modifier.weight(1f)
+                        modifier =
+                            Modifier.weight(
+                                1f
+                            )
                     ) {
 
                         Text(
-                            text = "Configuración",
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MesaGoBlack
+                            text =
+                                "Configuración",
+                            fontSize =
+                                22.sp,
+                            fontWeight =
+                                FontWeight.Bold,
+                            color =
+                                MaterialTheme.colorScheme.onSurface
                         )
 
                         Text(
-                            text = "Preferencias y sesión local",
-                            fontSize = 13.sp,
-                            color = MesaGoGray
+                            text =
+                                "Preferencias y sesión",
+                            fontSize =
+                                13.sp,
+                            color =
+                                MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Text(
-                        text = "✔ ULEAM",
-                        fontSize = 11.sp,
+                        text =
+                            "✔ ULEAM",
+                        fontSize =
+                            11.sp,
                         fontWeight =
                             FontWeight.SemiBold,
-                        color = MesaGoRed,
-
-                        modifier = Modifier
-                            .clip(
-                                RoundedCornerShape(50)
-                            )
-                            .background(RosaSuave)
-                            .padding(
-                                horizontal = 10.dp,
-                                vertical = 4.dp
-                            )
+                        color =
+                            MaterialTheme.colorScheme.primary,
+                        modifier =
+                            Modifier
+                                .clip(
+                                    RoundedCornerShape(
+                                        50
+                                    )
+                                )
+                                .background(
+                                    MaterialTheme.colorScheme.primaryContainer
+                                )
+                                .padding(
+                                    horizontal =
+                                        10.dp,
+                                    vertical =
+                                        4.dp
+                                )
                     )
                 }
 
                 Spacer(
-                    modifier = Modifier.height(12.dp)
+                    modifier =
+                        Modifier.height(
+                            12.dp
+                        )
                 )
 
                 ProfileCard(
-                    isManager = isManager
+                    nombre =
+                        uiState.usuario
+                            ?.nombre
+                            ?: "Usuario MesaGo",
+
+                    correo =
+                        uiState.usuario
+                            ?.correo
+                            ?: "Sin correo disponible",
+
+                    isManager =
+                        uiState.usuario
+                            ?.rol ==
+                                UserRole.MANAGER
                 )
 
                 Spacer(
-                    modifier = Modifier.height(20.dp)
+                    modifier =
+                        Modifier.height(
+                            20.dp
+                        )
                 )
 
                 SectionHeader(
                     title =
                         "PREFERENCIAS DE APLICACIÓN",
                     trailing =
-                        "Persistencia local"
+                        "Estado local"
                 )
 
                 SettingsCard {
 
                     TogglePreferenceRow(
-                        icon = Icons.Default.DarkMode,
-                        title = "Modo oscuro",
+                        icon =
+                            Icons.Default.DarkMode,
+                        title =
+                            "Modo oscuro",
                         subtitle =
                             "Ajustar apariencia visual de la interfaz",
-                        checked = modoOscuro,
-                        onCheckedChange = {
-                            modoOscuro = it
-                        }
+                        checked =
+                            uiState.preferences.modoOscuro,
+                        onCheckedChange =
+                            viewModel::onModoOscuroChange
                     )
 
                     HorizontalDivider(
                         color =
-                            MesaGoGray.copy(alpha = 0.15f)
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha =
+                                    0.15f
+                            )
                     )
 
                     TogglePreferenceRow(
-                        icon = Icons.Default.Lock,
+                        icon =
+                            Icons.Default.Lock,
                         title =
                             "Mantener sesión iniciada",
                         subtitle =
-                            "Guardar preferencia de sesión localmente",
-                        checked = mantenerSesion,
-                        onCheckedChange = {
-                            mantenerSesion = it
-                        }
+                            "Recordar la cuenta demo al volver a abrir la app",
+                        checked =
+                            uiState.preferences.mantenerSesion,
+                        onCheckedChange =
+                            viewModel::onMantenerSesionChange
                     )
 
                     HorizontalDivider(
                         color =
-                            MesaGoGray.copy(alpha = 0.15f)
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha =
+                                    0.15f
+                            )
                     )
 
                     TogglePreferenceRow(
@@ -477,19 +548,23 @@ fun SettingsScreen(
                             "Notificaciones de menús",
                         subtitle =
                             "Avisos relacionados con los menús de Tasty Food",
-                        checked = notificaciones,
-                        onCheckedChange = {
-                            notificaciones = it
-                        }
+                        checked =
+                            uiState.preferences.notificaciones,
+                        onCheckedChange =
+                            viewModel::onNotificacionesChange
                     )
                 }
 
                 Spacer(
-                    modifier = Modifier.height(20.dp)
+                    modifier =
+                        Modifier.height(
+                            20.dp
+                        )
                 )
 
                 SectionHeader(
-                    title = "INFORMACIÓN Y AYUDA"
+                    title =
+                        "INFORMACIÓN Y AYUDA"
                 )
 
                 SettingsCard {
@@ -501,12 +576,16 @@ fun SettingsScreen(
                             "Términos y condiciones",
                         subtitle =
                             "Políticas de uso y privacidad universitaria",
-                        onClick = onTermsClick
+                        onClick =
+                            onTermsClick
                     )
 
                     HorizontalDivider(
                         color =
-                            MesaGoGray.copy(alpha = 0.15f)
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha =
+                                    0.15f
+                            )
                     )
 
                     LinkPreferenceRow(
@@ -516,135 +595,269 @@ fun SettingsScreen(
                             "Acerca de MesaGo",
                         subtitle =
                             "Tasty Food · Campus Matriz ULEAM",
-                        badge = "v1.0.0",
-                        onClick = onAboutClick
+                        badge =
+                            "v1.0.0",
+                        onClick =
+                            onAboutClick
                     )
                 }
 
                 Spacer(
-                    modifier = Modifier.height(16.dp)
+                    modifier =
+                        Modifier.height(
+                            16.dp
+                        )
                 )
 
+                uiState.error
+                    ?.let { error ->
+
+                        Card(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        bottom =
+                                            12.dp
+                                    ),
+                            shape =
+                                RoundedCornerShape(
+                                    12.dp
+                                ),
+                            colors =
+                                CardDefaults
+                                    .cardColors(
+                                        containerColor =
+                                            MaterialTheme.colorScheme.primary.copy(
+                                                alpha =
+                                                    0.08f
+                                            )
+                                    )
+                        ) {
+
+                            Text(
+                                text = error,
+                                color =
+                                    MaterialTheme.colorScheme.primary,
+                                fontSize =
+                                    13.sp,
+                                textAlign =
+                                    TextAlign.Center,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            12.dp
+                                        )
+                            )
+                        }
+                    }
+
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            onClick = onLogout
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                enabled =
+                                    !uiState.cerrandoSesion,
+                                onClick = {
+                                    viewModel
+                                        .cerrarSesion()
+                                }
+                            ),
+                    shape =
+                        RoundedCornerShape(
+                            16.dp
                         ),
-
-                    shape = RoundedCornerShape(16.dp),
-
                     colors =
-                        CardDefaults.cardColors(
-                            containerColor =
-                                MesaGoWhite
-                        ),
-
+                        CardDefaults
+                            .cardColors(
+                                containerColor =
+                                    MaterialTheme.colorScheme.surface
+                            ),
                     elevation =
-                        CardDefaults.cardElevation(
-                            defaultElevation = 1.dp
-                        )
+                        CardDefaults
+                            .cardElevation(
+                                defaultElevation =
+                                    1.dp
+                            )
                 ) {
 
                     Row(
                         modifier =
-                            Modifier.padding(16.dp),
-
+                            Modifier.padding(
+                                16.dp
+                            ),
                         verticalAlignment =
                             Alignment.CenterVertically
                     ) {
 
                         Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    MesaGoRed.copy(
-                                        alpha = 0.12f
+                            modifier =
+                                Modifier
+                                    .size(
+                                        44.dp
                                     )
-                                ),
-
+                                    .clip(
+                                        CircleShape
+                                    )
+                                    .background(
+                                        MaterialTheme.colorScheme.primary.copy(
+                                            alpha =
+                                                0.12f
+                                        )
+                                    ),
                             contentAlignment =
                                 Alignment.Center
                         ) {
 
-                            Icon(
-                                imageVector =
-                                    Icons.Outlined.Logout,
-                                contentDescription = null,
-                                tint = MesaGoRed
-                            )
+                            if (
+                                uiState.cerrandoSesion
+                            ) {
+
+                                CircularProgressIndicator(
+                                    modifier =
+                                        Modifier.size(
+                                            22.dp
+                                        ),
+                                    color =
+                                        MaterialTheme.colorScheme.primary,
+                                    strokeWidth =
+                                        2.dp
+                                )
+
+                            } else {
+
+                                Icon(
+                                    imageVector =
+                                        Icons.Outlined.Logout,
+                                    contentDescription =
+                                        null,
+                                    tint =
+                                        MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
 
                         Spacer(
                             modifier =
-                                Modifier.width(14.dp)
+                                Modifier.width(
+                                    14.dp
+                                )
                         )
 
                         Column(
                             modifier =
-                                Modifier.weight(1f)
+                                Modifier.weight(
+                                    1f
+                                )
                         ) {
 
                             Text(
-                                text = "Cerrar sesión",
+                                text =
+                                    if (
+                                        uiState.cerrandoSesion
+                                    ) {
+                                        "Cerrando sesión..."
+                                    } else {
+                                        "Cerrar sesión"
+                                    },
                                 fontWeight =
                                     FontWeight.SemiBold,
-                                color = MesaGoRed,
-                                fontSize = 16.sp
+                                color =
+                                    MaterialTheme.colorScheme.primary,
+                                fontSize =
+                                    16.sp
                             )
 
                             Text(
                                 text =
                                     "Finalizar sesión en este dispositivo",
-                                fontSize = 12.sp,
-                                color = MesaGoGray
+                                fontSize =
+                                    12.sp,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        Icon(
-                            imageVector =
-                                Icons.AutoMirrored
-                                    .Filled
-                                    .KeyboardArrowRight,
+                        if (
+                            !uiState.cerrandoSesion
+                        ) {
 
-                            contentDescription = null,
-                            tint = MesaGoGray
-                        )
+                            Icon(
+                                imageVector =
+                                    Icons.AutoMirrored
+                                        .Filled
+                                        .KeyboardArrowRight,
+                                contentDescription =
+                                    null,
+                                tint =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
                 Spacer(
-                    modifier = Modifier.height(24.dp)
+                    modifier =
+                        Modifier.height(
+                            24.dp
+                        )
                 )
             }
         }
     }
 }
 
-
 @Composable
 private fun ProfileCard(
-    isManager: Boolean = false
+    nombre: String,
+    correo: String,
+    isManager: Boolean
 ) {
 
+    val iniciales =
+        nombre
+            .trim()
+            .split(" ")
+            .filter {
+                it.isNotBlank()
+            }
+            .take(2)
+            .joinToString("") {
+                it.first()
+                    .uppercase()
+            }
+            .ifBlank {
+                "MG"
+            }
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-
-        shape = RoundedCornerShape(16.dp),
-
-        colors = CardDefaults.cardColors(
-            containerColor = MesaGoWhite
-        ),
-
+        modifier =
+            Modifier.fillMaxWidth(),
+        shape =
+            RoundedCornerShape(
+                16.dp
+            ),
+        colors =
+            CardDefaults
+                .cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
+                ),
         elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = 1.dp
-            )
+            CardDefaults
+                .cardElevation(
+                    defaultElevation =
+                        1.dp
+                )
     ) {
 
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier =
+                Modifier.padding(
+                    16.dp
+                ),
             verticalAlignment =
                 Alignment.CenterVertically
         ) {
@@ -655,105 +868,141 @@ private fun ProfileCard(
             ) {
 
                 Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(
-                            MesaGoGray.copy(
-                                alpha = 0.2f
+                    modifier =
+                        Modifier
+                            .size(
+                                56.dp
                             )
-                        ),
-
+                            .clip(
+                                CircleShape
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha =
+                                        0.2f
+                                )
+                            ),
                     contentAlignment =
                         Alignment.Center
                 ) {
 
                     Text(
-                        text = "CM",
+                        text =
+                            iniciales,
                         fontWeight =
                             FontWeight.Bold,
-                        color = MesaGoBlack,
-                        fontSize = 18.sp
+                        color =
+                            MaterialTheme.colorScheme.onSurface,
+                        fontSize =
+                            18.sp
                     )
                 }
 
                 Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(MesaGoRed),
-
+                    modifier =
+                        Modifier
+                            .size(
+                                18.dp
+                            )
+                            .clip(
+                                CircleShape
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.primary
+                            ),
                     contentAlignment =
                         Alignment.Center
                 ) {
 
                     Text(
                         text = "✓",
-                        color = MesaGoWhite,
-                        fontSize = 10.sp
+                        color =
+                            MaterialTheme.colorScheme.onPrimary,
+                        fontSize =
+                            10.sp
                     )
                 }
             }
 
             Spacer(
-                modifier = Modifier.width(14.dp)
+                modifier =
+                    Modifier.width(
+                        14.dp
+                    )
             )
 
             Column(
-                modifier = Modifier.weight(1f)
+                modifier =
+                    Modifier.weight(
+                        1f
+                    )
             ) {
 
                 Text(
-                    text = "Carlos Mendoza P.",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = MesaGoBlack
+                    text = nombre,
+                    fontWeight =
+                        FontWeight.Bold,
+                    fontSize =
+                        16.sp,
+                    color =
+                        MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text =
-                        "carlos.mendoza@live.uleam.edu.ec",
-                    fontSize = 12.sp,
-                    color = MesaGoGray,
-                    maxLines = 1,
+                    text = correo,
+                    fontSize =
+                        12.sp,
+                    color =
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines =
+                        1,
                     overflow =
                         TextOverflow.Ellipsis
                 )
 
                 Spacer(
-                    modifier = Modifier.height(8.dp)
+                    modifier =
+                        Modifier.height(
+                            8.dp
+                        )
                 )
 
                 Text(
                     text =
-                        if (isManager) {
+                        if (
+                            isManager
+                        ) {
                             "Rol: Encargado ULEAM"
                         } else {
                             "Rol: Estudiante ULEAM"
                         },
-
-                    fontSize = 11.sp,
-
+                    fontSize =
+                        11.sp,
                     fontWeight =
                         FontWeight.SemiBold,
-
-                    color = MesaGoWhite,
-
-                    modifier = Modifier
-                        .clip(
-                            RoundedCornerShape(50)
-                        )
-                        .background(MesaGoRed)
-                        .padding(
-                            horizontal = 10.dp,
-                            vertical = 4.dp
-                        )
+                    color =
+                        MaterialTheme.colorScheme.onPrimary,
+                    modifier =
+                        Modifier
+                            .clip(
+                                RoundedCornerShape(
+                                    50
+                                )
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.primary
+                            )
+                            .padding(
+                                horizontal =
+                                    10.dp,
+                                vertical =
+                                    4.dp
+                            )
                 )
             }
         }
     }
 }
-
 
 @Composable
 private fun SectionHeader(
@@ -762,35 +1011,43 @@ private fun SectionHeader(
 ) {
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    bottom = 8.dp
+                ),
         horizontalArrangement =
             Arrangement.SpaceBetween,
-
         verticalAlignment =
             Alignment.CenterVertically
     ) {
 
         Text(
             text = title,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = MesaGoRed
+            fontSize =
+                12.sp,
+            fontWeight =
+                FontWeight.Bold,
+            color =
+                MaterialTheme.colorScheme.primary
         )
 
-        if (trailing != null) {
+        if (
+            trailing != null
+        ) {
 
             Text(
-                text = trailing,
-                fontSize = 11.sp,
-                color = MesaGoGray
+                text =
+                    trailing,
+                fontSize =
+                    11.sp,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
-
 
 @Composable
 private fun SettingsCard(
@@ -798,31 +1055,38 @@ private fun SettingsCard(
 ) {
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
-
-        shape = RoundedCornerShape(16.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MesaGoWhite
+        modifier =
+            Modifier.fillMaxWidth(),
+        shape =
+            RoundedCornerShape(
+                16.dp
             ),
-
+        colors =
+            CardDefaults
+                .cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
+                ),
         elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = 1.dp
-            )
+            CardDefaults
+                .cardElevation(
+                    defaultElevation =
+                        1.dp
+                )
     ) {
 
         Column(
             modifier =
-                Modifier.padding(vertical = 4.dp)
+                Modifier.padding(
+                    vertical =
+                        4.dp
+                )
         ) {
 
             content()
         }
     }
 }
-
 
 @Composable
 private fun TogglePreferenceRow(
@@ -834,63 +1098,81 @@ private fun TogglePreferenceRow(
 ) {
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = 12.dp
-            ),
-
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal =
+                        16.dp,
+                    vertical =
+                        12.dp
+                ),
         verticalAlignment =
             Alignment.CenterVertically
     ) {
 
         Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MesaGoRed,
-            modifier = Modifier.size(22.dp)
+            imageVector =
+                icon,
+            contentDescription =
+                null,
+            tint =
+                MaterialTheme.colorScheme.primary,
+            modifier =
+                Modifier.size(
+                    22.dp
+                )
         )
 
         Spacer(
-            modifier = Modifier.width(12.dp)
+            modifier =
+                Modifier.width(
+                    12.dp
+                )
         )
 
         Column(
-            modifier = Modifier.weight(1f)
+            modifier =
+                Modifier.weight(
+                    1f
+                )
         ) {
 
             Text(
                 text = title,
                 fontWeight =
                     FontWeight.Medium,
-                color = MesaGoBlack,
-                fontSize = 15.sp
+                color =
+                    MaterialTheme.colorScheme.onSurface,
+                fontSize =
+                    15.sp
             )
 
             Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = MesaGoGray
+                text =
+                    subtitle,
+                fontSize =
+                    12.sp,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         Switch(
-            checked = checked,
+            checked =
+                checked,
             onCheckedChange =
                 onCheckedChange,
-
             colors =
                 SwitchDefaults.colors(
                     checkedTrackColor =
-                        MesaGoRed,
+                        MaterialTheme.colorScheme.primary,
                     checkedThumbColor =
-                        MesaGoWhite
+                        MaterialTheme.colorScheme.surface
                 )
         )
     }
 }
-
 
 @Composable
 private fun LinkPreferenceRow(
@@ -902,71 +1184,103 @@ private fun LinkPreferenceRow(
 ) {
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                onClick = onClick
-            )
-            .padding(
-                horizontal = 16.dp,
-                vertical = 14.dp
-            ),
-
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(
+                    onClick =
+                        onClick
+                )
+                .padding(
+                    horizontal =
+                        16.dp,
+                    vertical =
+                        14.dp
+                ),
         verticalAlignment =
             Alignment.CenterVertically
     ) {
 
         Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MesaGoRed,
-            modifier = Modifier.size(22.dp)
+            imageVector =
+                icon,
+            contentDescription =
+                null,
+            tint =
+                MaterialTheme.colorScheme.primary,
+            modifier =
+                Modifier.size(
+                    22.dp
+                )
         )
 
         Spacer(
-            modifier = Modifier.width(12.dp)
+            modifier =
+                Modifier.width(
+                    12.dp
+                )
         )
 
         Column(
-            modifier = Modifier.weight(1f)
+            modifier =
+                Modifier.weight(
+                    1f
+                )
         ) {
 
             Text(
                 text = title,
                 fontWeight =
                     FontWeight.Medium,
-                color = MesaGoBlack,
-                fontSize = 15.sp
+                color =
+                    MaterialTheme.colorScheme.onSurface,
+                fontSize =
+                    15.sp
             )
 
             Text(
-                text = subtitle,
-                fontSize = 12.sp,
-                color = MesaGoGray
+                text =
+                    subtitle,
+                fontSize =
+                    12.sp,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        if (badge != null) {
+        if (
+            badge != null
+        ) {
 
             Text(
                 text = badge,
-                fontSize = 11.sp,
-                color = MesaGoGray,
-
-                modifier = Modifier
-                    .padding(end = 4.dp)
-                    .clip(
-                        RoundedCornerShape(6.dp)
-                    )
-                    .background(
-                        MesaGoGray.copy(
-                            alpha = 0.12f
+                fontSize =
+                    11.sp,
+                color =
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .padding(
+                            end =
+                                4.dp
                         )
-                    )
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = 2.dp
-                    )
+                        .clip(
+                            RoundedCornerShape(
+                                6.dp
+                            )
+                        )
+                        .background(
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha =
+                                    0.12f
+                            )
+                        )
+                        .padding(
+                            horizontal =
+                                8.dp,
+                            vertical =
+                                2.dp
+                        )
             )
         }
 
@@ -975,41 +1289,27 @@ private fun LinkPreferenceRow(
                 Icons.AutoMirrored
                     .Filled
                     .KeyboardArrowRight,
-
-            contentDescription = null,
-            tint = MesaGoGray
+            contentDescription =
+                null,
+            tint =
+                MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
-
 @Composable
 private fun navColors() =
     NavigationBarItemDefaults.colors(
-
-        selectedIconColor = MesaGoRed,
-
-        selectedTextColor = MesaGoRed,
-
+        selectedIconColor =
+            MaterialTheme.colorScheme.primary,
+        selectedTextColor =
+            MaterialTheme.colorScheme.primary,
         indicatorColor =
-            MesaGoRed.copy(alpha = 0.12f),
-
+            MaterialTheme.colorScheme.primary.copy(
+                alpha = 0.12f
+            ),
         unselectedIconColor =
-            MesaGoGray,
-
+            MaterialTheme.colorScheme.onSurfaceVariant,
         unselectedTextColor =
-            MesaGoGray
+            MaterialTheme.colorScheme.onSurfaceVariant
     )
-
-
-@Preview(
-    showBackground = true,
-    heightDp = 900
-)
-@Composable
-private fun PreviewSettings() {
-
-    MaterialTheme {
-        SettingsScreen()
-    }
-}
