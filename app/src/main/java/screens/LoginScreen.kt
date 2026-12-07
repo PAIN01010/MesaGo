@@ -104,6 +104,17 @@ fun LoginScreen(
         )
 
         Spacer(
+            modifier = Modifier.height(4.dp)
+        )
+
+        Text(
+            text = "Consulta los menús de Tasty Food ULEAM",
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(
             modifier = Modifier.height(24.dp)
         )
 

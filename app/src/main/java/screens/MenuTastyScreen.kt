@@ -37,6 +37,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -46,6 +47,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -480,42 +484,10 @@ private fun MenuDelDia(
 
     } else {
 
-        LazyColumn(
-            contentPadding =
-                PaddingValues(16.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(12.dp)
-        ) {
-
-            itemsIndexed(
-                uiState.dishes
-            ) { _, dish ->
-
-                PlatoItem(
-                    dish = dish,
-                    onClick = {
-                        onPlato(dish.id)
-                    }
-                )
-            }
-
-            item {
-
-                Text(
-                    text =
-                        "Consulta de platos · Campus Universitario ULEAM",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp,
-                    textAlign =
-                        TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            vertical = 12.dp
-                        )
-                )
-            }
-        }
+        ListaPlatosFiltrable(
+            dishes = uiState.dishes,
+            onPlato = onPlato
+        )
     }
 }
 
@@ -958,5 +930,63 @@ private fun Etiqueta(
             fontWeight =
                 FontWeight.Medium
         )
+    }
+}
+
+@Composable
+private fun ListaPlatosFiltrable(
+    dishes: List<Dish>,
+    onPlato: (Int) -> Unit
+) {
+
+    var soloDisponibles by remember { mutableStateOf(false) }
+
+    val platosVisibles =
+        if (soloDisponibles) dishes.filter { it.disponible } else dishes
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilterChip(
+                    selected = soloDisponibles,
+                    onClick = { soloDisponibles = !soloDisponibles },
+                    label = { Text("Solo disponibles") }
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Text(
+                    text = "${platosVisibles.size} de ${dishes.size} platos",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        itemsIndexed(platosVisibles) { _, dish ->
+            PlatoItem(
+                dish = dish,
+                onClick = { onPlato(dish.id) }
+            )
+        }
+
+        item {
+            Text(
+                text = "Consulta de platos · Campus Universitario ULEAM",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp)
+            )
+        }
     }
 }

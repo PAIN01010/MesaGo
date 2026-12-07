@@ -67,7 +67,7 @@ fun SplashScreen(
         )
 
         Text(
-            text = "Cargando...",
+            text = "Preparando el menú del día...",
             fontSize = 16.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -91,6 +91,17 @@ fun SplashScreen(
         Text(
             text = "Universidad Laica Eloy Alfaro de Manabí",
             fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(
+            modifier = Modifier.height(24.dp)
+        )
+
+        Text(
+            text = "Tasty Food · Campus Matriz",
+            fontSize = 12.sp,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
