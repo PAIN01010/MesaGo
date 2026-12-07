@@ -3,7 +3,7 @@ package com.example.mesago.screens
 import androidx.annotation.DrawableRes
 import com.example.mesago.R
 
-// Miniatura cuadrada (lista del menú). Devuelve null si el plato no tiene foto.
+// Miniatura cuadrada (lista del menú). Devuelve null si el plato no tiene foto asignada.
 @DrawableRes
 fun imagenDePlato(nombre: String): Int? = when (nombre.trim().lowercase()) {
     "pollo al horno" -> R.drawable.plato_pollo_al_horno
