@@ -415,7 +415,7 @@ private fun MenuDelDia(
         )
 
         Text(
-            text = "Actualizado 07:00 AM",
+            text = "Datos locales",
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -503,7 +503,7 @@ private fun MenuDelDia(
 
                 Text(
                     text =
-                        "Consulta de platos en tiempo real · Campus Universitario ULEAM",
+                        "Consulta de platos · Campus Universitario ULEAM",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     textAlign =
