@@ -1,0 +1,111 @@
+package com.example.mesago
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.mesago.data.local.AccountRow
+import com.example.mesago.data.local.InitialCatalog
+import com.example.mesago.data.local.MesaGoDatabase
+import com.example.mesago.data.model.Dish
+import com.example.mesago.data.model.UserRole
+import com.example.mesago.data.repository.PreferencesRepository
+import com.example.mesago.data.repository.RoomDishRepository
+import com.example.mesago.data.repository.RoomUserRepository
+import java.util.UUID
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RoomPersistenceTest {
+    @Test
+    fun accountsAndDishChangesSurviveReopeningAndWritesRequireTheAssignedManager() = runBlocking<Unit> {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val databaseName = "mesago-test-${UUID.randomUUID()}.db"
+        val preferences = PreferencesRepository(context)
+        val password = "Test-only-passphrase-42!"
+        val studentEmail = "student@example.test"
+        val managerEmail = "manager@example.test"
+        val dish = Dish(0, 1, "Plato de prueba", "Descripción", 3.25, true)
+
+        fun openDatabase() = Room.databaseBuilder(context, MesaGoDatabase::class.java, databaseName)
+            .addCallback(InitialCatalog)
+            .build()
+
+        suspend fun withDatabase(action: suspend (MesaGoDatabase) -> Unit) {
+            val database = openDatabase()
+            try {
+                action(database)
+            } finally {
+                database.close()
+            }
+        }
+
+        try {
+            var dishId = 0
+            withDatabase { database ->
+                val accounts = database.accounts()
+                val users = RoomUserRepository(accounts, preferences)
+                val dishes = RoomDishRepository(database.menu(), users)
+
+                assertEquals(UserRole.STUDENT, users.register("Test", studentEmail, password).getOrThrow().rol)
+                assertTrue(users.register("Duplicado", studentEmail.uppercase(), password).isFailure)
+                assertTrue(dishes.addDish(dish).isFailure)
+                users.logout()
+
+                val salt = ByteArray(16) { it.toByte() }
+                val spec = PBEKeySpec(password.toCharArray(), salt, 600_000, 256)
+                try {
+                    withContext(Dispatchers.IO) {
+                        val hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                            .generateSecret(spec).encoded
+                        accounts.insert(AccountRow(0, "Manager", managerEmail, "MANAGER", 1, salt, hash))
+                    }
+                } finally {
+                    spec.clearPassword()
+                }
+
+                assertEquals(1, users.login(managerEmail, password).getOrThrow().tastyId)
+                assertTrue(dishes.addDish(dish.copy(tastyId = 2)).isFailure)
+                val otherTasty = dishes.getDishesByTasty(2).first().first()
+                assertTrue(dishes.deleteDish(otherTasty.id).isFailure)
+                dishes.addDish(dish).getOrThrow()
+                val inserted = dishes.getDishesByTasty(1).first().single { it.nombre == dish.nombre }
+                dishId = inserted.id
+                dishes.updateDish(inserted.copy(precio = 4.0)).getOrThrow()
+                dishes.setDishAvailability(dishId, false).getOrThrow()
+            }
+
+            withDatabase { database ->
+                val users = RoomUserRepository(database.accounts(), preferences)
+                val dishes = RoomDishRepository(database.menu(), users)
+                users.restoreSession()
+                assertEquals(managerEmail, users.getCurrentUser().first()?.correo)
+                val saved = dishes.getDishesByTasty(1).first().single { it.id == dishId }
+                assertEquals(4.0, saved.precio, 0.0)
+                assertFalse(saved.disponible)
+                dishes.deleteDish(dishId).getOrThrow()
+                users.logout()
+                assertTrue(users.login(studentEmail, "incorrecta").isFailure)
+                assertEquals(UserRole.STUDENT, users.login(studentEmail, password).getOrThrow().rol)
+                users.logout()
+            }
+
+            withDatabase { database ->
+                val dishes = database.menu().observeDishes(1).first()
+                assertFalse(dishes.any { it.id == dishId })
+            }
+        } finally {
+            preferences.saveSession(null)
+            context.deleteDatabase(databaseName)
+        }
+    }
+}
