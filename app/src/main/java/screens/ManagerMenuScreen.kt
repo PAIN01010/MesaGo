@@ -804,10 +804,7 @@ private fun ManagerDishCard(
     onDelete: () -> Unit
 ) {
 
-    val imageRes =
-        imagenDePlato(
-            dish.nombre
-        )
+    val photo = dishPainter(dish.photoUri, imagenDePlato(dish.nombre))
 
     Card(
         modifier =
@@ -850,13 +847,10 @@ private fun ManagerDishCard(
                         )
                 ) {
 
-                    if (imageRes != null) {
+                    if (photo != null) {
 
                         Image(
-                            painter =
-                                painterResource(
-                                    imageRes
-                                ),
+                            painter = photo,
                             contentDescription =
                                 dish.nombre,
                             contentScale =

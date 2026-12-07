@@ -24,6 +24,7 @@ object DatabaseModule {
         Room.databaseBuilder(context, MesaGoDatabase::class.java, "mesago.db")
             .setQueryExecutor(Dispatchers.IO.asExecutor())
             .setTransactionExecutor(Dispatchers.IO.asExecutor())
+            .addMigrations(InitialCatalog.migration1To2)
             .addCallback(InitialCatalog)
             .build()
 

@@ -6,5 +6,6 @@ data class Dish(
     val nombre: String,
     val descripcion: String,
     val precio: Double,
-    val disponible: Boolean
+    val disponible: Boolean,
+    val photoUri: String? = null
 )

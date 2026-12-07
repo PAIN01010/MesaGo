@@ -8,6 +8,7 @@ data class DishFormUiState(
     val descripcion: String = "",
     val precio: String = "",
     val disponible: Boolean = true,
+    val photoUri: String? = null,
 
     val editando: Boolean = false,
     val cargando: Boolean = false,

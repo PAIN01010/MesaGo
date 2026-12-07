@@ -757,11 +757,11 @@ private fun PlatoItem(
                     Alignment.Center
             ) {
 
-                val imageRes = imagenDePlato(dish.nombre)
+                val photo = dishPainter(dish.photoUri, imagenDePlato(dish.nombre))
 
-                if (imageRes != null) {
+                if (photo != null) {
                     Image(
-                        painter = painterResource(imageRes),
+                        painter = photo,
                         contentDescription = dish.nombre,
                         contentScale = ContentScale.Crop,
                         colorFilter = if (!disponible) {

@@ -336,18 +336,12 @@ fun DetallePlatoScreen(
                             )
                     ) {
 
-                        val imagen =
-                            imagenDetalleDePlato(
-                                dish.nombre
-                            )
+                        val photo = dishPainter(dish.photoUri, imagenDetalleDePlato(dish.nombre))
 
-                        if (imagen != null) {
+                        if (photo != null) {
 
                             Image(
-                                painter =
-                                    painterResource(
-                                        imagen
-                                    ),
+                                painter = photo,
                                 contentDescription =
                                     dish.nombre,
                                 contentScale =

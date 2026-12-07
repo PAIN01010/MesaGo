@@ -1,5 +1,7 @@
 package com.example.mesago
 
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -11,6 +13,7 @@ import com.example.mesago.data.model.UserRole
 import com.example.mesago.data.repository.PreferencesRepository
 import com.example.mesago.data.repository.RoomDishRepository
 import com.example.mesago.data.repository.RoomUserRepository
+import java.io.File
 import java.util.UUID
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -28,13 +31,18 @@ import org.junit.runner.RunWith
 class RoomPersistenceTest {
     @Test
     fun accountsAndDishChangesSurviveReopeningAndWritesRequireTheAssignedManager() = runBlocking<Unit> {
-        val context = InstrumentationRegistry.getInstrumentation().context
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "mesago-test-${UUID.randomUUID()}.db"
-        val preferences = PreferencesRepository(context)
+        val preferencesDir = File(context.cacheDir, databaseName)
+        val isolatedContext = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+            override fun getFilesDir(): File = preferencesDir
+        }
+        val preferences = PreferencesRepository(isolatedContext)
         val password = "Test-only-passphrase-42!"
         val studentEmail = "student@example.test"
         val managerEmail = "manager@example.test"
-        val dish = Dish(0, 1, "Plato de prueba", "Descripción", 3.25, true)
+        val dish = Dish(0, 1, "Plato de prueba", "Descripción", 3.25, true, "content://test/photo")
 
         fun openDatabase() = Room.databaseBuilder(context, MesaGoDatabase::class.java, databaseName)
             .addCallback(InitialCatalog)
@@ -53,6 +61,9 @@ class RoomPersistenceTest {
             var dishId = 0
             withDatabase { database ->
                 val accounts = database.accounts()
+                assertEquals(listOf(1, 2, 3, 4), database.menu().observeTastys().first().map { it.id })
+                val fourthManager = withContext(Dispatchers.IO) { accounts.find("tasty4@mesago.test") }
+                assertEquals(4, fourthManager?.tastyId)
                 val users = RoomUserRepository(accounts, preferences)
                 val dishes = RoomDishRepository(database.menu(), users)
 
@@ -92,6 +103,7 @@ class RoomPersistenceTest {
                 val saved = dishes.getDishesByTasty(1).first().single { it.id == dishId }
                 assertEquals(4.0, saved.precio, 0.0)
                 assertFalse(saved.disponible)
+                assertEquals(dish.photoUri, saved.photoUri)
                 dishes.deleteDish(dishId).getOrThrow()
                 users.logout()
                 assertTrue(users.login(studentEmail, "incorrecta").isFailure)
@@ -106,6 +118,7 @@ class RoomPersistenceTest {
         } finally {
             preferences.saveSession(null)
             context.deleteDatabase(databaseName)
+            preferencesDir.deleteRecursively()
         }
     }
 }

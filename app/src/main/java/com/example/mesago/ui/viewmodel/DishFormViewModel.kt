@@ -24,6 +24,14 @@ class DishFormViewModel @Inject constructor(
     private val dishRepository: DishRepository
 ) : ViewModel() {
 
+    fun onPhotoSelected(uri: String) {
+        _uiState.update { it.copy(photoUri = uri, errorGeneral = null) }
+    }
+
+    fun onPhotoError() {
+        _uiState.update { it.copy(errorGeneral = "No se pudo abrir la imagen seleccionada") }
+    }
+
     private val _uiState =
         MutableStateFlow(DishFormUiState())
 
@@ -147,6 +155,7 @@ class DishFormViewModel @Inject constructor(
                 descripcion = dish.descripcion,
                 precio = dish.precio.toString(),
                 disponible = dish.disponible,
+                photoUri = dish.photoUri,
                 editando = true,
                 cargando = false,
                 errorGeneral = null
@@ -326,7 +335,8 @@ class DishFormViewModel @Inject constructor(
                         descripcion = descripcion,
                         precio = precio!!,
                         disponible =
-                            estado.disponible
+                            estado.disponible,
+                        photoUri = estado.photoUri
                     )
 
                 dishRepository
@@ -367,7 +377,8 @@ class DishFormViewModel @Inject constructor(
                         descripcion = descripcion,
                         precio = precio!!,
                         disponible =
-                            estado.disponible
+                            estado.disponible,
+                        photoUri = estado.photoUri
                     )
 
                 dishRepository

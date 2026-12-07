@@ -2,6 +2,12 @@
 
 package com.example.mesago.screens
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +80,19 @@ fun DishFormScreen(
 
     val uiState by
     viewModel.uiState.collectAsStateWithLifecycle()
+
+    val resolver = LocalContext.current.contentResolver
+    val photo = rememberDishPhoto(uiState.photoUri)
+    val selectPhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                viewModel.onPhotoSelected(uri.toString())
+            } catch (_: SecurityException) {
+                viewModel.onPhotoError()
+            }
+        }
+    }
 
     val dishIdInt =
         dishId?.toIntOrNull()
@@ -362,6 +381,14 @@ fun DishFormScreen(
                                         Alignment.Center
                                 ) {
 
+                                    if (photo != null) {
+                                        Image(
+                                            bitmap = photo,
+                                            contentDescription = "Foto seleccionada",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else
                                     Icon(
                                         imageVector =
                                             Icons.Default
@@ -413,12 +440,7 @@ fun DishFormScreen(
                                 ) {
 
                                     OutlinedButton(
-                                        onClick = {
-                                            // La selección real
-                                            // de imagen se
-                                            // implementará
-                                            // posteriormente.
-                                        },
+                                        onClick = { selectPhoto.launch(arrayOf("image/jpeg", "image/png", "image/webp")) },
                                         shape =
                                             RoundedCornerShape(
                                                 24.dp
@@ -434,7 +456,7 @@ fun DishFormScreen(
 
                                         Text(
                                             text =
-                                                "Seleccionar imagen",
+                                                if (uiState.photoUri == null) "Seleccionar imagen" else "Cambiar imagen",
                                             color =
                                                 MaterialTheme.colorScheme.primary,
                                             fontSize =
@@ -451,7 +473,7 @@ fun DishFormScreen(
 
                                     Text(
                                         text =
-                                            "Formato JPG, PNG o WebP. Máx. 5MB. Foto nítida para los estudiantes.",
+                                            "Selecciona una foto JPG, PNG o WebP del dispositivo.",
                                         fontSize =
                                             11.sp,
                                         color =

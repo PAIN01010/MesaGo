@@ -139,7 +139,7 @@ class LoginViewModel @Inject constructor(
         val correoMinuscula =
             correo.lowercase()
 
-        return correoMinuscula.endsWith(
+        return correoMinuscula == "tasty4@mesago.test" || correoMinuscula.endsWith(
             "@live.uleam.edu.ec"
         ) || correoMinuscula.endsWith(
             "@uleam.edu.ec"

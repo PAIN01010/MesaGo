@@ -39,9 +39,10 @@ data class DishRow(
     val nombre: String,
     val descripcion: String,
     val precio: Double,
-    val disponible: Boolean
+    val disponible: Boolean,
+    val photoUri: String?
 ) {
-    fun toModel() = Dish(id, tastyId, nombre, descripcion, precio, disponible)
+    fun toModel() = Dish(id, tastyId, nombre, descripcion, precio, disponible, photoUri)
 }
 
 @Entity(
@@ -77,10 +78,10 @@ interface MenuDao {
 
     @Query("""
         UPDATE dishes SET nombre = :nombre, descripcion = :descripcion, precio = :precio,
-            disponible = :disponible WHERE id = :id AND tastyId = :tastyId
+            disponible = :disponible, photoUri = :photoUri WHERE id = :id AND tastyId = :tastyId
     """)
     fun updateDish(
-        id: Int, tastyId: Int, nombre: String, descripcion: String, precio: Double, disponible: Boolean
+        id: Int, tastyId: Int, nombre: String, descripcion: String, precio: Double, disponible: Boolean, photoUri: String?
     ): Int
 
     @Query("DELETE FROM dishes WHERE id = :id AND tastyId = :tastyId")
@@ -101,7 +102,7 @@ interface AccountDao {
 
 @Database(
     entities = [TastyRow::class, DishRow::class, AccountRow::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class MesaGoDatabase : RoomDatabase() {

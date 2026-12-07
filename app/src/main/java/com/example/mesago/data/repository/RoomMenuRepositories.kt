@@ -45,13 +45,13 @@ class RoomDishRepository @Inject constructor(
 
     override suspend fun addDish(dish: Dish) = write { tastyId ->
         require(dish.tastyId == tastyId) { "El plato pertenece a otro Tasty" }
-        menu.insertDish(DishRow(0, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible))
+        menu.insertDish(DishRow(0, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible, dish.photoUri))
     }
 
     override suspend fun updateDish(dish: Dish) = write { tastyId ->
         require(dish.tastyId == tastyId) { "El plato pertenece a otro Tasty" }
         check(menu.updateDish(
-            dish.id, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible
+            dish.id, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible, dish.photoUri
         ) == 1) { "No se encontró el plato de este Tasty" }
     }
 

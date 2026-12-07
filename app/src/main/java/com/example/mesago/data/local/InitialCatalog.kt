@@ -2,6 +2,7 @@ package com.example.mesago.data.local
 
 import android.util.Base64
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.mesago.data.model.Dish
 import com.example.mesago.data.model.Tasty
@@ -35,10 +36,46 @@ internal object InitialCatalog : RoomDatabase.Callback() {
         addDemo(db, 4, "Encargado Tasty Salud", "salud@uleam.edu.ec",
             "MANAGER", 3, "LdMntAahrgG3sEUKZehwoQ==",
             "u/GYkKeIY0KVsO8wr0anonU6my5UPHeSFtIx8L32/AM=")
+        updateCampus(db)
+    }
+
+    val migration1To2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE dishes ADD COLUMN photoUri TEXT")
+            updateCampus(db)
+        }
+    }
+
+    private fun updateCampus(db: SupportSQLiteDatabase) {
+        // ULEAM campus map: https://feue.uleam.edu.ec/mapa-uleam/
+        val locations = listOf(
+            "Frente a las canchas múltiples",
+            "Zona de Áreas de la Salud",
+            "Calle U8",
+            "Junto a la Unidad Educativa Juan Montalvo"
+        )
+        for ((index, location) in locations.withIndex()) {
+            val id = index + 1
+            val values = arrayOf<Any?>("Tasty Food #$id", "T$id", location, "Consultar en el local", id)
+            if (id < 4) {
+                db.execSQL("UPDATE tastys SET nombre = ?, sigla = ?, ubicacion = ?, horario = ? WHERE id = ?", values)
+            } else {
+                db.execSQL(
+                    "INSERT INTO tastys (nombre, sigla, ubicacion, horario, id, descripcion, abierto) VALUES (?, ?, ?, ?, ?, 'Restaurante universitario', 1)",
+                    values
+                )
+            }
+            db.execSQL(
+                "UPDATE accounts SET nombre = ? WHERE role = 'MANAGER' AND tastyId = ?",
+                arrayOf<Any?>("Encargado Tasty Food #$id", id)
+            )
+        }
+        addDemo(db, null, "Encargado Tasty Food #4", "tasty4@mesago.test",
+            "MANAGER", 4, "CtVYto6Rg6WpU1B01Hbyog==", "Fc7fUDUBaf4Q72dua9QTbRLVKByI+ca7xoCjbGOtlcQ=")
     }
 
     private fun addDemo(
-        db: SupportSQLiteDatabase, id: Int, name: String, email: String,
+        db: SupportSQLiteDatabase, id: Int?, name: String, email: String,
         role: String, tastyId: Int?, salt: String, hash: String
     ) {
         db.execSQL(
