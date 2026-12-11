@@ -5,6 +5,7 @@ import com.example.mesago.data.model.User
 
 data class SettingsUiState(
     val usuario: User? = null,
+    val tastyAsignado: String? = null,
 
     val preferences: AppPreferences = AppPreferences(),
 

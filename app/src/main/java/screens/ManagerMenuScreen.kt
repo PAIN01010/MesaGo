@@ -59,6 +59,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -77,6 +79,7 @@ import com.example.mesago.ui.viewmodel.ManagerMenuViewModel
 
 @Composable
 fun ManagerMenuScreen(
+    onNotificationsClick: () -> Unit,
     onAddDish: () -> Unit = {},
     onEditDish: (String) -> Unit = {},
     onSettings: () -> Unit = {},
@@ -172,7 +175,7 @@ fun ManagerMenuScreen(
                     }
 
                     IconButton(
-                        onClick = { }
+                        onClick = onNotificationsClick
                     ) {
 
                         Icon(
@@ -322,6 +325,7 @@ fun ManagerMenuScreen(
                     ) {
 
                         CircularProgressIndicator(
+                            modifier = Modifier.semantics { contentDescription = "Cargando platos del local" },
                             color = MaterialTheme.colorScheme.primary
                         )
 

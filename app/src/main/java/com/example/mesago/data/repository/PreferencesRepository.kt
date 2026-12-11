@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.mesago.data.model.AppPreferences
@@ -38,6 +39,15 @@ class PreferencesRepository @Inject constructor(
             notificaciones = stored[notifications] ?: true
         )
     }
+
+    fun readNoticeThrough(userId: Int) = data.map { it[noticeReadKey(userId)] ?: 0L }
+
+    suspend fun markNoticesRead(userId: Int, noticeId: Long) {
+        val key = noticeReadKey(userId)
+        store.edit { it[key] = maxOf(it[key] ?: 0L, noticeId) }
+    }
+
+    private fun noticeReadKey(userId: Int) = longPreferencesKey("notice_read_through_" + userId)
 
     suspend fun setDarkMode(enabled: Boolean) {
         store.edit { it[darkMode] = enabled }

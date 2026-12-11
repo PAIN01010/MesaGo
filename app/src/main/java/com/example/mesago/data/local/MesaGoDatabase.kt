@@ -73,6 +73,9 @@ interface MenuDao {
     @Query("SELECT * FROM dishes WHERE tastyId = :tastyId ORDER BY id")
     fun observeDishes(tastyId: Int): Flow<List<DishRow>>
 
+    @Query("SELECT * FROM dishes WHERE id = :id AND tastyId = :tastyId")
+    fun findDish(id: Int, tastyId: Int): DishRow?
+
     @Insert
     fun insertDish(dish: DishRow): Long
 
@@ -101,11 +104,12 @@ interface AccountDao {
 }
 
 @Database(
-    entities = [TastyRow::class, DishRow::class, AccountRow::class],
-    version = 2,
+    entities = [TastyRow::class, DishRow::class, AccountRow::class, MenuNotice::class],
+    version = 3,
     exportSchema = false
 )
 abstract class MesaGoDatabase : RoomDatabase() {
     abstract fun menu(): MenuDao
     abstract fun accounts(): AccountDao
+    abstract fun notices(): MenuNoticeDao
 }

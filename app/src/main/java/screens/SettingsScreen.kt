@@ -4,6 +4,7 @@ package com.example.mesago.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
@@ -56,6 +56,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +75,7 @@ import com.example.mesago.ui.viewmodel.SettingsViewModel
 
 @Composable
 fun SettingsScreen(
+    onNotificationsClick: () -> Unit,
     isManager: Boolean = false,
     onBack: () -> Unit = {},
     onLogout: () -> Unit = {},
@@ -110,14 +114,14 @@ fun SettingsScreen(
                 navigationIcon = {
 
                     IconButton(
-                        onClick = { }
+                        onClick = onBack
                     ) {
 
                         Icon(
                             imageVector =
-                                Icons.Default.Menu,
+                                Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription =
-                                "Menú",
+                                "Volver",
                             tint =
                                 MaterialTheme.colorScheme.onSurface
                         )
@@ -158,7 +162,7 @@ fun SettingsScreen(
                 actions = {
 
                     IconButton(
-                        onClick = { }
+                        onClick = onNotificationsClick
                     ) {
 
                         Icon(
@@ -388,21 +392,6 @@ fun SettingsScreen(
                         Alignment.CenterVertically
                 ) {
 
-                    IconButton(
-                        onClick = onBack
-                    ) {
-
-                        Icon(
-                            imageVector =
-                                Icons.AutoMirrored
-                                    .Filled.ArrowBack,
-                            contentDescription =
-                                "Volver",
-                            tint =
-                                MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
                     Column(
                         modifier =
                             Modifier.weight(
@@ -413,6 +402,7 @@ fun SettingsScreen(
                         Text(
                             text =
                                 "Configuración",
+                            modifier = Modifier.semantics { heading() },
                             fontSize =
                                 22.sp,
                             fontWeight =
@@ -466,22 +456,14 @@ fun SettingsScreen(
                         )
                 )
 
-                ProfileCard(
-                    nombre =
-                        uiState.usuario
-                            ?.nombre
-                            ?: "Usuario MesaGo",
-
-                    correo =
-                        uiState.usuario
-                            ?.correo
-                            ?: "Sin correo disponible",
-
-                    isManager =
-                        uiState.usuario
-                            ?.rol ==
-                                UserRole.MANAGER
-                )
+                uiState.usuario?.let { usuario ->
+                    ProfileCard(
+                        nombre = usuario.nombre,
+                        correo = usuario.correo,
+                        isManager = usuario.rol == UserRole.MANAGER,
+                        tastyAsignado = uiState.tastyAsignado
+                    )
+                }
 
                 Spacer(
                     modifier =
@@ -526,7 +508,7 @@ fun SettingsScreen(
                         title =
                             "Mantener sesión iniciada",
                         subtitle =
-                            "Recordar la cuenta demo al volver a abrir la app",
+                            "Recordar tu cuenta al volver a abrir la app",
                         checked =
                             uiState.preferences.mantenerSesion,
                         onCheckedChange =
@@ -575,7 +557,7 @@ fun SettingsScreen(
                         title =
                             "Términos y condiciones",
                         subtitle =
-                            "Políticas de uso y privacidad universitaria",
+                            "Condiciones de uso de la demostración académica",
                         onClick =
                             onTermsClick
                     )
@@ -595,8 +577,6 @@ fun SettingsScreen(
                             "Acerca de MesaGo",
                         subtitle =
                             "Tasty Food · Campus Matriz ULEAM",
-                        badge =
-                            "v1.0.0",
                         onClick =
                             onAboutClick
                     )
@@ -813,7 +793,8 @@ fun SettingsScreen(
 private fun ProfileCard(
     nombre: String,
     correo: String,
-    isManager: Boolean
+    isManager: Boolean,
+    tastyAsignado: String?
 ) {
 
     val iniciales =
@@ -953,12 +934,14 @@ private fun ProfileCard(
                     fontSize =
                         12.sp,
                     color =
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines =
-                        1,
-                    overflow =
-                        TextOverflow.Ellipsis
+                        MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (isManager) {
+                    Text(
+                        text = "Tasty asignado: " + (tastyAsignado ?: "Sin información disponible"),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
                 Spacer(
                     modifier =
@@ -1101,6 +1084,7 @@ private fun TogglePreferenceRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
                 .padding(
                     horizontal =
                         16.dp,
@@ -1161,14 +1145,13 @@ private fun TogglePreferenceRow(
         Switch(
             checked =
                 checked,
-            onCheckedChange =
-                onCheckedChange,
+            onCheckedChange = null,
             colors =
                 SwitchDefaults.colors(
                     checkedTrackColor =
                         MaterialTheme.colorScheme.primary,
                     checkedThumbColor =
-                        MaterialTheme.colorScheme.surface
+                        MaterialTheme.colorScheme.onPrimary
                 )
         )
     }
@@ -1179,7 +1162,6 @@ private fun LinkPreferenceRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    badge: String? = null,
     onClick: () -> Unit
 ) {
 
@@ -1245,42 +1227,6 @@ private fun LinkPreferenceRow(
                     12.sp,
                 color =
                     MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (
-            badge != null
-        ) {
-
-            Text(
-                text = badge,
-                fontSize =
-                    11.sp,
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier =
-                    Modifier
-                        .padding(
-                            end =
-                                4.dp
-                        )
-                        .clip(
-                            RoundedCornerShape(
-                                6.dp
-                            )
-                        )
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha =
-                                    0.12f
-                            )
-                        )
-                        .padding(
-                            horizontal =
-                                8.dp,
-                            vertical =
-                                2.dp
-                        )
             )
         }
 

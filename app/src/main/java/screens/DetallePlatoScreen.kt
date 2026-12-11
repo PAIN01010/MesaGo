@@ -52,6 +52,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -206,6 +208,7 @@ fun DetallePlatoScreen(
                             Alignment.CenterHorizontally
                     ) {
                         CircularProgressIndicator(
+                            modifier = Modifier.semantics { contentDescription = "Cargando plato" },
                             color = MaterialTheme.colorScheme.primary
                         )
 

@@ -2,6 +2,7 @@ package com.example.mesago.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.mesago.data.local.migration2To3
 import com.example.mesago.data.local.InitialCatalog
 import com.example.mesago.data.local.MesaGoDatabase
 import com.example.mesago.data.local.AccountDao
@@ -24,7 +25,7 @@ object DatabaseModule {
         Room.databaseBuilder(context, MesaGoDatabase::class.java, "mesago.db")
             .setQueryExecutor(Dispatchers.IO.asExecutor())
             .setTransactionExecutor(Dispatchers.IO.asExecutor())
-            .addMigrations(InitialCatalog.migration1To2)
+            .addMigrations(InitialCatalog.migration1To2, migration2To3)
             .addCallback(InitialCatalog)
             .build()
 

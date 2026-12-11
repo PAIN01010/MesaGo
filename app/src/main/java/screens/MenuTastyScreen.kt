@@ -4,6 +4,8 @@ package com.example.mesago.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +54,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -294,6 +298,7 @@ private fun MenuDelDia(
         ) {
 
             CircularProgressIndicator(
+                modifier = Modifier.semantics { contentDescription = "Cargando menú" },
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -501,8 +506,11 @@ private fun InformacionTasty(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+
+        TastyIllustration()
 
         Text(
             text = "Ubicación",

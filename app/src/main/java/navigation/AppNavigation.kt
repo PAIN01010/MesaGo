@@ -23,6 +23,9 @@ import com.example.mesago.screens.ManagerMenuScreen
 import com.example.mesago.screens.MenuTastyScreen
 import com.example.mesago.screens.RegisterScreen
 import com.example.mesago.screens.SettingsScreen
+import com.example.mesago.screens.AboutScreen
+import com.example.mesago.screens.TermsScreen
+import com.example.mesago.screens.NoticesScreen
 import com.example.mesago.screens.SplashScreen
 
 @Composable
@@ -56,6 +59,10 @@ fun AppNavigation(userRepository: UserRepository) {
         // -------------------------------------------------
         // SPLASH
         // -------------------------------------------------
+
+        composable("notices") { NoticesScreen(onBack = { navController.popBackStack() }) }
+        composable("terms") { TermsScreen { navController.popBackStack() } }
+        composable("about") { AboutScreen { navController.popBackStack() } }
 
         composable("splash") {
 
@@ -161,6 +168,7 @@ fun AppNavigation(userRepository: UserRepository) {
         composable("home") {
 
             HomeScreen(
+                onNotificationsClick = { navController.navigate("notices") },
 
                 onTasty = { tastyId ->
 
@@ -295,6 +303,7 @@ fun AppNavigation(userRepository: UserRepository) {
         ) {
 
             ManagerMenuScreen(
+                onNotificationsClick = { navController.navigate("notices") },
 
                 onAddDish = {
 
@@ -410,6 +419,9 @@ fun AppNavigation(userRepository: UserRepository) {
         ) {
 
             SettingsScreen(
+                onNotificationsClick = { navController.navigate("notices") },
+                onTermsClick = { navController.navigate("terms") },
+                onAboutClick = { navController.navigate("about") },
 
                 isManager = false,
 
@@ -482,6 +494,9 @@ fun AppNavigation(userRepository: UserRepository) {
         ) {
 
             SettingsScreen(
+                onNotificationsClick = { navController.navigate("notices") },
+                onTermsClick = { navController.navigate("terms") },
+                onAboutClick = { navController.navigate("about") },
 
                 isManager = true,
 

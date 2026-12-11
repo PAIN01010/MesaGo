@@ -2,12 +2,14 @@ package com.example.mesago
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.mesago.data.local.AccountRow
 import com.example.mesago.data.local.InitialCatalog
 import com.example.mesago.data.local.MesaGoDatabase
+import com.example.mesago.data.local.migration2To3
 import com.example.mesago.data.model.Dish
 import com.example.mesago.data.model.UserRole
 import com.example.mesago.data.repository.PreferencesRepository
@@ -45,6 +47,7 @@ class RoomPersistenceTest {
         val dish = Dish(0, 1, "Plato de prueba", "Descripción", 3.25, true, "content://test/photo")
 
         fun openDatabase() = Room.databaseBuilder(context, MesaGoDatabase::class.java, databaseName)
+            .addMigrations(InitialCatalog.migration1To2, migration2To3)
             .addCallback(InitialCatalog)
             .build()
 
@@ -58,6 +61,16 @@ class RoomPersistenceTest {
         }
 
         try {
+            // Emulate the v2 schema with its original account and catalog data.
+            withDatabase { database ->
+                assertEquals(4, database.menu().observeTastys().first().size)
+            }
+            SQLiteDatabase.openDatabase(context.getDatabasePath(databaseName).path, null,
+                SQLiteDatabase.OPEN_READWRITE).use { sqlite ->
+                sqlite.execSQL("DROP TABLE menu_notices")
+                sqlite.version = 2
+            }
+
             var dishId = 0
             withDatabase { database ->
                 val accounts = database.accounts()
@@ -65,7 +78,7 @@ class RoomPersistenceTest {
                 val fourthManager = withContext(Dispatchers.IO) { accounts.find("tasty4@mesago.test") }
                 assertEquals(4, fourthManager?.tastyId)
                 val users = RoomUserRepository(accounts, preferences)
-                val dishes = RoomDishRepository(database.menu(), users)
+                val dishes = RoomDishRepository(database, users, preferences)
 
                 assertEquals(UserRole.STUDENT, users.register("Test", studentEmail, password).getOrThrow().rol)
                 assertTrue(users.register("Duplicado", studentEmail.uppercase(), password).isFailure)
@@ -93,18 +106,32 @@ class RoomPersistenceTest {
                 dishId = inserted.id
                 dishes.updateDish(inserted.copy(precio = 4.0)).getOrThrow()
                 dishes.setDishAvailability(dishId, false).getOrThrow()
+                dishes.setDishAvailability(dishId, false).getOrThrow()
+                dishes.updateDish(inserted.copy(precio = 4.0, disponible = false)).getOrThrow()
+                preferences.setNotifications(false)
+                dishes.setDishAvailability(dishId, true).getOrThrow()
+                dishes.setDishAvailability(dishId, false).getOrThrow()
+                preferences.setNotifications(true)
+                assertTrue(database.notices().observe(2).first().isEmpty())
+                val notices = database.notices().observe(1).first()
+                assertEquals(listOf("Agotado", "Plato actualizado", "Agregado al menú"), notices.map { it.action })
+                val managerId = requireNotNull(users.getCurrentUser().first()).id
+                preferences.markNoticesRead(managerId, notices.first().id)
+                assertEquals(notices.first().id, preferences.readNoticeThrough(managerId).first())
             }
 
             withDatabase { database ->
                 val users = RoomUserRepository(database.accounts(), preferences)
-                val dishes = RoomDishRepository(database.menu(), users)
+                val dishes = RoomDishRepository(database, users, preferences)
                 users.restoreSession()
                 assertEquals(managerEmail, users.getCurrentUser().first()?.correo)
                 val saved = dishes.getDishesByTasty(1).first().single { it.id == dishId }
                 assertEquals(4.0, saved.precio, 0.0)
                 assertFalse(saved.disponible)
                 assertEquals(dish.photoUri, saved.photoUri)
+                assertEquals(3, database.notices().observe(1).first().size)
                 dishes.deleteDish(dishId).getOrThrow()
+                assertEquals("Retirado del menú", database.notices().observe(1).first().first().action)
                 users.logout()
                 assertTrue(users.login(studentEmail, "incorrecta").isFailure)
                 assertEquals(UserRole.STUDENT, users.login(studentEmail, password).getOrThrow().rol)

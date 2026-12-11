@@ -46,6 +46,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +65,7 @@ import com.example.mesago.ui.viewmodel.HomeViewModel
 
 @Composable
 fun HomeScreen(
+    onNotificationsClick: () -> Unit,
     onTasty: (Int) -> Unit = {},
     onProfileClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -137,7 +140,7 @@ fun HomeScreen(
                     }
 
                     IconButton(
-                        onClick = { }
+                        onClick = onNotificationsClick
                     ) {
 
                         Icon(
@@ -249,6 +252,7 @@ fun HomeScreen(
                     ) {
 
                         CircularProgressIndicator(
+                            modifier = Modifier.semantics { contentDescription = "Cargando restaurantes" },
                             color = MaterialTheme.colorScheme.primary,
                             strokeWidth = 3.dp
                         )
@@ -484,54 +488,9 @@ private fun TastyCard(
             modifier = Modifier.padding(14.dp)
         ) {
 
+            TastyIllustration()
+
             Row {
-
-                Box(
-                    modifier = Modifier
-                        .size(84.dp)
-                        .clip(
-                            RoundedCornerShape(10.dp)
-                        )
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = 0.25f
-                            )
-                        )
-                ) {
-
-                    Text(
-                        text = "🍴",
-                        fontSize = 28.sp,
-                        modifier =
-                            Modifier.align(
-                                Alignment.Center
-                            )
-                    )
-
-                    Text(
-                        text = tasty.sigla,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .align(
-                                Alignment.TopStart
-                            )
-                            .padding(4.dp)
-                            .clip(
-                                RoundedCornerShape(4.dp)
-                            )
-                            .background(MaterialTheme.colorScheme.primary)
-                            .padding(
-                                horizontal = 5.dp,
-                                vertical = 2.dp
-                            )
-                    )
-                }
-
-                Spacer(
-                    modifier = Modifier.width(12.dp)
-                )
 
                 Column(
                     modifier = Modifier.weight(1f)

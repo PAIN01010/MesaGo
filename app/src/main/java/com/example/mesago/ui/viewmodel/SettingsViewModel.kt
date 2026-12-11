@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mesago.data.repository.PreferencesRepository
 import com.example.mesago.data.repository.UserRepository
+import com.example.mesago.data.repository.TastyRepository
+import kotlinx.coroutines.flow.collectLatest
 import com.example.mesago.ui.state.SettingsUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +22,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val tastyRepository: TastyRepository
 ) : ViewModel() {
 
     private val _uiState =
@@ -47,17 +50,14 @@ class SettingsViewModel @Inject constructor(
     private fun observarUsuario() {
 
         viewModelScope.launch {
-
-            userRepository
-                .getCurrentUser()
-                .collect { usuario ->
-
-                    _uiState.update {
-                        it.copy(
-                            usuario = usuario
-                        )
+            userRepository.getCurrentUser().collectLatest { usuario ->
+                _uiState.update { it.copy(usuario = usuario, tastyAsignado = null) }
+                usuario?.tastyId?.let { id ->
+                    tastyRepository.getTastyById(id).collect { tasty ->
+                        _uiState.update { it.copy(tastyAsignado = tasty?.nombre) }
                     }
                 }
+            }
         }
     }
 

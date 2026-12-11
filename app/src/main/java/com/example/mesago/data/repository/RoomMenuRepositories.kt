@@ -1,5 +1,8 @@
 package com.example.mesago.data.repository
 
+import androidx.room.withTransaction
+import com.example.mesago.data.local.MesaGoDatabase
+import com.example.mesago.data.local.MenuNotice
 import com.example.mesago.data.local.DishRow
 import com.example.mesago.data.local.MenuDao
 import com.example.mesago.data.local.TastyRow
@@ -34,9 +37,12 @@ class RoomTastyRepository @Inject constructor(private val menu: MenuDao) : Tasty
 }
 
 class RoomDishRepository @Inject constructor(
-    private val menu: MenuDao,
-    private val users: RoomUserRepository
+    private val database: MesaGoDatabase,
+    private val users: RoomUserRepository,
+    private val preferences: PreferencesRepository
 ) : DishRepository {
+    private val menu = database.menu()
+
     override fun getDishesByTasty(tastyId: Int) =
         menu.observeDishes(tastyId).map { rows -> rows.map(DishRow::toModel) }.flowOn(Dispatchers.IO)
 
@@ -46,25 +52,44 @@ class RoomDishRepository @Inject constructor(
     override suspend fun addDish(dish: Dish) = write { tastyId ->
         require(dish.tastyId == tastyId) { "El plato pertenece a otro Tasty" }
         menu.insertDish(DishRow(0, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible, dish.photoUri))
+        MenuNotice(tastyId = tastyId, dishName = dish.nombre, action = "Agregado al menú")
     }
 
     override suspend fun updateDish(dish: Dish) = write { tastyId ->
         require(dish.tastyId == tastyId) { "El plato pertenece a otro Tasty" }
+        val previous = findDish(dish.id, tastyId)
+        if (previous.toModel() == dish) return@write null
         check(menu.updateDish(
             dish.id, tastyId, dish.nombre, dish.descripcion, dish.precio, dish.disponible, dish.photoUri
-        ) == 1) { "No se encontró el plato de este Tasty" }
+        ) == 1)
+        MenuNotice(tastyId = tastyId, dishName = dish.nombre, action = "Plato actualizado")
     }
 
     override suspend fun deleteDish(dishId: Int) = write { tastyId ->
-        check(menu.deleteDish(dishId, tastyId) == 1) { "No se encontró el plato de este Tasty" }
+        val previous = findDish(dishId, tastyId)
+        check(menu.deleteDish(dishId, tastyId) == 1)
+        MenuNotice(tastyId = tastyId, dishName = previous.nombre, action = "Retirado del menú")
     }
 
     override suspend fun setDishAvailability(dishId: Int, disponible: Boolean) = write { tastyId ->
-        check(menu.setAvailability(dishId, tastyId, disponible) == 1) {
-            "No se encontró el plato de este Tasty"
-        }
+        val previous = findDish(dishId, tastyId)
+        if (previous.disponible == disponible) return@write null
+        check(menu.setAvailability(dishId, tastyId, disponible) == 1)
+        val action = if (disponible) "Disponible" else "Agotado"
+        MenuNotice(tastyId = tastyId, dishName = previous.nombre, action = action)
     }
 
-    private suspend fun write(operation: suspend (Int) -> Unit) =
-        databaseResult { users.withManagerTasty(operation) }
+    private fun findDish(id: Int, tastyId: Int): DishRow =
+        checkNotNull(menu.findDish(id, tastyId)) { "No se encontró el plato de este Tasty" }
+
+    private suspend fun write(operation: (Int) -> MenuNotice?): Result<Unit> =
+        databaseResult {
+            users.withManagerTasty { tastyId ->
+                val enabled = preferences.preferences.first().notificaciones
+                database.withTransaction {
+                    val notice = operation(tastyId)
+                    if (enabled && notice != null) database.notices().insert(notice)
+                }
+            }
+        }
 }
