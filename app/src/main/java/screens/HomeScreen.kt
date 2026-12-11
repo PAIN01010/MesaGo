@@ -2,6 +2,7 @@
 
 package com.example.mesago.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.mesago.R
 import com.example.mesago.data.model.Tasty
 import com.example.mesago.ui.state.HomeEvent
 import com.example.mesago.ui.viewmodel.HomeViewModel
@@ -192,6 +196,34 @@ fun HomeScreen(
             verticalArrangement =
                 Arrangement.spacedBy(14.dp)
         ) {
+            item {
+                Card(shape = RoundedCornerShape(20.dp)) {
+                    Image(
+                        painter = painterResource(R.drawable.tasty_canchas),
+                        contentDescription = "Fachada del Tasty Food frente a las canchas múltiples",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxWidth().height(154.dp)
+                    )
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "¿Qué comemos hoy en la U?",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Elige un Tasty del campus para ver su menú, precios y horario.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "En la foto · Tasty Food frente a las canchas múltiples",
+                            modifier = Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
 
             item {
 
@@ -488,7 +520,7 @@ private fun TastyCard(
             modifier = Modifier.padding(14.dp)
         ) {
 
-            TastyIllustration()
+            TastyIllustration(tasty.id)
 
             Row {
 

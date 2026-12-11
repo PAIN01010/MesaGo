@@ -101,6 +101,9 @@ interface AccountDao {
 
     @Insert
     fun insert(account: AccountRow): Long
+
+    @Query("UPDATE accounts SET nombre = :name WHERE id = :id")
+    fun updateName(id: Int, name: String): Int
 }
 
 @Database(

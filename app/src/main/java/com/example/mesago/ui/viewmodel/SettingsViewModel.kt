@@ -83,6 +83,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun cambiarNombre(userId: Int, nombre: String, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch {
+            onResult(userRepository.updateProfileName(userId, nombre))
+        }
+    }
+
     fun cerrarSesion() {
 
         if (_uiState.value.cerrandoSesion) {

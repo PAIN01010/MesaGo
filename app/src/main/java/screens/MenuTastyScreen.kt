@@ -261,6 +261,7 @@ fun MenuTastyScreen(
             } else {
 
                 InformacionTasty(
+                    tastyId = tastyId,
                     ubicacion =
                         uiState.tasty
                             ?.ubicacion
@@ -498,6 +499,7 @@ private fun MenuDelDia(
 
 @Composable
 private fun InformacionTasty(
+    tastyId: Int,
     ubicacion: String,
     horario: String,
     abierto: Boolean
@@ -510,7 +512,7 @@ private fun InformacionTasty(
             .padding(16.dp)
     ) {
 
-        TastyIllustration()
+        TastyIllustration(tastyId)
 
         Text(
             text = "Ubicación",

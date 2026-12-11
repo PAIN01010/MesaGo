@@ -80,7 +80,12 @@ class RoomPersistenceTest {
                 val users = RoomUserRepository(accounts, preferences)
                 val dishes = RoomDishRepository(database, users, preferences)
 
-                assertEquals(UserRole.STUDENT, users.register("Test", studentEmail, password).getOrThrow().rol)
+                val student = users.register("Test", studentEmail, password).getOrThrow()
+                assertEquals(UserRole.STUDENT, student.rol)
+                assertTrue(users.updateProfileName(student.id + 1, "Otro nombre").isFailure)
+                assertTrue(users.updateProfileName(student.id, " ").isFailure)
+                users.updateProfileName(student.id, " Nombre actualizado ").getOrThrow()
+                assertEquals("Nombre actualizado", users.getCurrentUser().first()?.nombre)
                 assertTrue(users.register("Duplicado", studentEmail.uppercase(), password).isFailure)
                 assertTrue(dishes.addDish(dish).isFailure)
                 users.logout()
@@ -134,7 +139,9 @@ class RoomPersistenceTest {
                 assertEquals("Retirado del menú", database.notices().observe(1).first().first().action)
                 users.logout()
                 assertTrue(users.login(studentEmail, "incorrecta").isFailure)
-                assertEquals(UserRole.STUDENT, users.login(studentEmail, password).getOrThrow().rol)
+                val student = users.login(studentEmail, password).getOrThrow()
+                assertEquals(UserRole.STUDENT, student.rol)
+                assertEquals("Nombre actualizado", student.nombre)
                 users.logout()
             }
 

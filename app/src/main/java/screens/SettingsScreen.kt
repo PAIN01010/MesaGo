@@ -34,7 +34,10 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +57,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -463,6 +470,7 @@ fun SettingsScreen(
                         isManager = usuario.rol == UserRole.MANAGER,
                         tastyAsignado = uiState.tastyAsignado
                     )
+                    ProfileNameEditor(usuario.id, usuario.nombre, viewModel::cambiarNombre)
                 }
 
                 Spacer(
@@ -1259,3 +1267,66 @@ private fun navColors() =
         unselectedTextColor =
             MaterialTheme.colorScheme.onSurfaceVariant
     )
+@Composable
+private fun ProfileNameEditor(
+    userId: Int,
+    name: String,
+    onSave: (Int, String, (Result<Unit>) -> Unit) -> Unit
+) {
+    var editing by rememberSaveable(userId) { mutableStateOf(false) }
+    var draft by rememberSaveable(userId) { mutableStateOf(name) }
+    var saving by remember(userId) { mutableStateOf(false) }
+    var error by remember(userId) { mutableStateOf<String?>(null) }
+
+    TextButton(onClick = {
+        draft = name
+        error = null
+        editing = true
+    }) {
+        Text("Editar perfil")
+    }
+
+    if (editing) {
+        AlertDialog(
+            onDismissRequest = { if (!saving) editing = false },
+            title = { Text("Editar perfil") },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = {
+                        draft = it
+                        error = null
+                    },
+                    label = { Text("Nombre") },
+                    supportingText = error?.let { message -> { Text(message) } },
+                    isError = error != null,
+                    enabled = !saving,
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !saving && draft.trim().length in 2..60,
+                    onClick = {
+                        saving = true
+                        onSave(userId, draft) { result ->
+                            saving = false
+                            if (result.isSuccess) {
+                                editing = false
+                            } else {
+                                error = "No se pudo guardar el nombre. Inténtalo otra vez."
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (saving) "Guardando…" else "Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !saving, onClick = { editing = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+}

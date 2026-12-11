@@ -18,6 +18,8 @@ interface UserRepository {
         contrasena: String
     ): Result<User>
 
+    suspend fun updateProfileName(userId: Int, name: String): Result<Unit>
+
     suspend fun restoreSession()
 
     suspend fun setKeepSession(enabled: Boolean)

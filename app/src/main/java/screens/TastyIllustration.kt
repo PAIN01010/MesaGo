@@ -17,16 +17,23 @@ import androidx.compose.ui.unit.dp
 import com.example.mesago.R
 
 @Composable
-internal fun TastyIllustration() {
+internal fun TastyIllustration(tastyId: Int) {
+    val image = when (tastyId) {
+        1 -> R.drawable.tasty_canchas
+        2 -> R.drawable.tasty_salud
+        3 -> R.drawable.tasty_ingenieria
+        4 -> R.drawable.tasty_juan_montalvo
+        else -> return
+    }
     Column {
         Image(
-            painter = painterResource(R.drawable.tasty_illustration),
+            painter = painterResource(image),
             contentDescription = null,
             modifier = Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(12.dp)),
             contentScale = ContentScale.Crop
         )
         Text(
-            text = "Ilustración de referencia",
+            text = if (tastyId == 1) "Foto del local" else "Ilustración de referencia",
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

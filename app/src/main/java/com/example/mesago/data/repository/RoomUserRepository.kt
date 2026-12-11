@@ -58,6 +58,18 @@ class RoomUserRepository @Inject constructor(
             }
         }
 
+    override suspend fun updateProfileName(userId: Int, name: String): Result<Unit> =
+        sessionMutex.withLock {
+            databaseResult {
+                val user = currentUser.value
+                check(user != null && user.id == userId) { "Vuelve a iniciar sesión" }
+                val trimmedName = name.trim()
+                require(trimmedName.length in 2..60) { "Escribe un nombre de 2 a 60 caracteres" }
+                check(accounts.updateName(user.id, trimmedName) == 1) { "No se encontró la cuenta" }
+                currentUser.value = user.copy(nombre = trimmedName)
+            }
+        }
+
     override suspend fun restoreSession() {
         sessionMutex.withLock {
             if (!sessionRestored) {
